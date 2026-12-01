@@ -1,0 +1,69 @@
+<!DOCTYPE html>
+<html lang="es"><head><meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>Invernaderos – previsualización</title>
+<style>
+:root{--bg:#eef2ee;--card:#fff;--tx:#1b261b;--bar:#dfe8df;--ok:#2e7d32;--warn:#f9a825;--crit:#d32f2f;--btn:#e3ebe3;box-sizing:border-box;padding-top:env(safe-area-inset-top,0px);padding-bottom:env(safe-area-inset-bottom,0px)}
+@media(prefers-color-scheme:dark){:root:not([data-theme="light"]){--bg:#121a12;--card:#1c271c;--tx:#e6efe6;--bar:#223022;--btn:#2b3c2b}}
+body{margin:0;background:var(--bg);color:var(--tx);font-family:system-ui,Segoe UI,sans-serif}
+header{display:flex;gap:8px;align-items:center;padding:8px 12px;background:var(--bar)}
+header .sp{flex:1}
+button,select{font:inherit;padding:8px 12px;border:0;border-radius:8px;background:var(--btn);color:var(--tx);cursor:pointer}
+main{display:flex;flex-direction:column;gap:12px;padding:12px;max-width:1100px;margin:auto}
+.card{background:var(--card);border:3px solid var(--ok);border-radius:12px;padding:12px}
+.card.warn{border-color:var(--warn)}.card.crit{border-color:var(--crit)}
+.top{display:flex;justify-content:space-between;flex-wrap:wrap;font-size:1.2rem;font-weight:700}
+.vals{display:flex;gap:24px;flex-wrap:wrap;align-items:center;margin:8px 0}
+.big{font-size:2.6rem;font-weight:700}.small{font-size:.9rem;line-height:1.5}
+.btns{display:grid;grid-template-columns:repeat(auto-fit,minmax(150px,1fr));gap:8px}
+.btns button{min-height:48px}
+dialog{border:0;border-radius:12px;background:var(--card);color:var(--tx);width:min(520px,90vw)}
+dialog pre{font:inherit;white-space:pre-wrap}
+</style></head><body>
+<header><b id="clock"></b><span class="sp"></span>
+<select id="lang"><option>ES</option><option>VAL</option><option>EN</option></select>
+<button>⚙ Configuración</button><button>👤 Usuario</button></header>
+<main id="main"></main>
+<dialog id="dlg"><h3 id="dt"></h3><pre id="db"></pre><div id="faults"></div><br><button onclick="dlg.close()">Cerrar</button></dialog>
+<script>
+const T=[["Supervisión","Control de dispositivos","Alertas e incidencias","Histórico y análisis","Gestión de cultivos"],
+["Supervisió","Control de dispositius","Alertes i incidències","Històric i anàlisi","Gestió de cultius"],
+["Monitoring","Device control","Alerts & incidents","History & analysis","Crop management"]];
+const rnd=()=>Math.random()-.5, cl=(v,a,b)=>Math.max(a,Math.min(b,v));
+const G=[0,1,2].map(i=>({crop:i==1?"Pimiento":"Tomate",fault:"",tin:22,hin:65,tout:12,hout:70,rad:400,soil:[60,58,62],pump:0,win:0,heat:0,shade:0}));
+let lang=0,selG=0,selS=0;
+const f=v=>v==null?"--":v.toFixed(1);
+function view(g){const s=g.soil.reduce((a,b)=>a+b)/3;let lvl="ok",msg="Sin incidencias";
+ if(g.fault=="helada"||g.tin<3){lvl="crit";msg="¡RIESGO DE HELADA!"}
+ else if(g.fault=="bomba"){lvl="warn";msg="Bomba averiada"}
+ else if(g.fault=="agua"){lvl="warn";msg="Corte de agua"}
+ else if(g.fault=="sensor"){lvl="warn";msg="Sensor sin datos"}
+ return{...g,soilAvg:s,lvl,msg,tinV:g.fault=="sensor"?null:g.tin}}
+function tick(){G.forEach(g=>{g.tout+=((g.fault=="helada"?-2:12)-g.tout)*.05+rnd()*.2;
+ g.rad=cl(g.rad+rnd()*40,0,900);g.heat=g.tin<8;g.win=g.tin>28;g.shade=g.rad>700;
+ g.tin+=(g.tout+(g.heat?10:0)+g.rad/60-(g.win?4:0)-g.tin)*.05+rnd()*.1;
+ g.hin=cl(g.hin+rnd(),20,95);g.hout=cl(g.hout+rnd(),20,95);
+ const water=g.fault!="agua"&&g.fault!="bomba";
+ g.soil=g.soil.map(s=>cl(s-.03+(g.pump?.4:0),0,100));
+ g.pump=water&&g.soil.reduce((a,b)=>a+b)/3<45?1:0});render();updDlg()}
+function render(){document.getElementById("clock").textContent="🕒 "+new Date().toLocaleTimeString("es-ES");
+ const m=document.getElementById("main");
+ if(!m.children.length)G.forEach((_,i)=>{const d=document.createElement("div");d.className="card";d.id="c"+i;
+  d.innerHTML='<div class="top"><span class="n"></span><span class="m"></span></div><div class="vals"><span class="big"></span><span class="small a"></span><span class="small b"></span><span class="small c"></span></div><div class="btns"></div>';
+  m.appendChild(d)});
+ G.forEach((g,i)=>{const v=view(g),c=document.getElementById("c"+i);c.className="card "+v.lvl;
+  c.querySelector(".n").textContent=`Invernadero ${i+1} · ${g.crop}`;c.querySelector(".m").textContent=v.msg;
+  c.querySelector(".big").textContent=f(v.tinV)+" °C";
+  c.querySelector(".a").innerHTML=`Humedad int. ${f(g.hin)} %<br>Temp. ext. ${f(g.tout)} °C`;
+  c.querySelector(".b").innerHTML=`Suelo medio ${f(v.soilAvg)} %<br>Radiación ${g.rad.toFixed(0)} W/m²`;
+  c.querySelector(".c").innerHTML=`Riego ${g.pump?"ON":"off"} · Ventana ${g.win?"abierta":"cerrada"}<br>Calefacción ${g.heat?"ON":"off"} · Malla ${g.shade?"extendida":"recogida"}`;
+  const b=c.querySelector(".btns");if(b.children.length!=5||b.dataset.l!=lang){b.dataset.l=lang;b.innerHTML="";
+   T[lang].forEach((t,s)=>{const x=document.createElement("button");x.textContent=t;x.onclick=()=>{selG=i;selS=s;updDlg();dlg.showModal()};b.appendChild(x)})}})}
+function updDlg(){const g=G[selG],v=view(g);dt.textContent=T[lang][selS]+" – Invernadero "+(selG+1);
+ db.textContent=[`T int: ${f(v.tinV)} °C   T ext: ${f(g.tout)} °C\nHum int: ${f(g.hin)} %   Hum ext: ${f(g.hout)} %\nSuelo: ${f(v.soilAvg)} %   Radiación: ${g.rad.toFixed(0)}`,
+ `Bomba: ${!!g.pump}\nVálvula: ${!!g.pump}\nVentana: ${!!g.win}\nCalefacción: ${!!g.heat}\nMalla: ${!!g.shade}`,
+ v.msg+"\n\nProvocar fallo (simulador):","Pantalla en desarrollo."][Math.min(selS,3)];
+ const F=document.getElementById("faults");if(selS==2){if(!F.children.length)["helada","bomba","sensor","agua","ninguno"].forEach(k=>{const x=document.createElement("button");x.textContent=k;x.onclick=()=>{G[selG].fault=k=="ninguno"?"":k;render();updDlg()};F.appendChild(x)})}else F.innerHTML=""}
+document.getElementById("lang").onchange=e=>{lang=e.target.selectedIndex;render()};
+render();setInterval(tick,1000);
+</script></body></html>
