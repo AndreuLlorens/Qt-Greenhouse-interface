@@ -1,0 +1,2289 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>UPV DSIC | GCS - Control de Invernaderos</title>
+  <!-- Tailwind CSS via CDN -->
+  <script src="https://cdn.tailwindcss.com"></script>
+  <!-- Chart.js via CDN -->
+  <script src="https://cdn.jsdelivr.net/npm/chart.js@4.4.1/dist/chart.umd.min.js"></script>
+  <!-- Inter Font -->
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800&display=swap" rel="stylesheet">
+  <style>
+    body {
+      font-family: 'Inter', system-ui, -apple-system, sans-serif;
+      background-color: #F4F6F8;
+      color: #0F172A;
+    }
+
+    /* Modo Alto Contraste para Caseta de Riego con luz solar intensa */
+    body.high-contrast {
+      background-color: #FFFFFF !important;
+      color: #000000 !important;
+    }
+    body.high-contrast .scada-card {
+      border: 2px solid #0F172A !important;
+      box-shadow: none !important;
+      background-color: #FFFFFF !important;
+    }
+    body.high-contrast .text-slate-500,
+    body.high-contrast .text-slate-600 {
+      color: #1E293B !important;
+      font-weight: 600 !important;
+    }
+
+    /* Simulación de Panel Táctil de Caseta de Riego (1024x600 px) */
+    .panel-sim-wrapper {
+      display: flex;
+      justify-content: center;
+      align-items: flex-start;
+      padding: 16px;
+      background: #1E293B;
+      min-height: 100vh;
+    }
+    .panel-sim-frame {
+      width: 1024px;
+      height: 600px;
+      overflow-y: auto;
+      overflow-x: hidden;
+      background: #F4F6F8;
+      border: 10px solid #0F172A;
+      border-radius: 16px;
+      box-shadow: 0 25px 50px -12px rgba(0,0,0,0.6);
+      position: relative;
+    }
+
+    /* Botones táctiles amplios >= 48px */
+    .touch-btn {
+      min-height: 48px;
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      gap: 0.5rem;
+      transition: all 0.15s ease;
+    }
+    .touch-btn:active:not(:disabled) {
+      transform: scale(0.98);
+    }
+
+    /* Animación pulso suave para emergencias */
+    @keyframes emergencyPulse {
+      0%, 100% { background-color: #DC2626; }
+      50% { background-color: #B91C1C; }
+    }
+    .emergency-banner-anim {
+      animation: emergencyPulse 2s infinite;
+    }
+
+    /* Estilos de impresión para informe PDF */
+    @media print {
+      .no-print { display: none !important; }
+      body { background: white !important; }
+      .scada-card { box-shadow: none !important; border: 1px solid #CBD5E1 !important; }
+    }
+  </style>
+</head>
+<body class="antialiased selection:bg-emerald-200 selection:text-emerald-900">
+
+  <!-- Contenedor raíz que permite alternar entre Vista Oficina y Simulador Panel 1024x600 -->
+  <div id="app-shell" class="min-h-screen flex flex-col">
+    <div id="app-viewport" class="flex-1 flex flex-col">
+
+      <!-- 1. BARRA SUPERIOR GLOBAL PERSISTENTE -->
+      <header class="bg-slate-900 text-white border-b border-slate-700 sticky top-0 z-40 no-print">
+        <div class="max-w-[1600px] mx-auto px-3 py-2 flex flex-wrap items-center justify-between gap-2">
+          <!-- Marca e insignia de estado global -->
+          <div class="flex items-center gap-3">
+            <button onclick="navigateTo('nexo')" class="flex items-center gap-2 text-left hover:opacity-90 focus:outline-none">
+              <div class="w-9 h-9 rounded-lg bg-emerald-600 flex items-center justify-center font-extrabold text-white shadow">
+                <svg class="w-5 h-5" fill="none" stroke="currentColor" stroke-width="2.2" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" d="M3 21h18M5 21V9l7-5 7 5v12M9 21v-6h6v6"/></svg>
+              </div>
+              <div>
+                <div class="text-sm font-extrabold tracking-tight leading-tight">UPV DSIC <span class="text-emerald-400">| GCS</span></div>
+                <div class="text-[11px] text-slate-300 leading-tight" data-i18n="subtitle">Control de Invernaderos</div>
+              </div>
+            </button>
+            <div id="global-status-badge" class="px-2.5 py-1 rounded-full text-xs font-bold flex items-center gap-1.5 bg-emerald-700 text-white">
+              <span class="w-2 h-2 rounded-full bg-emerald-300"></span>
+              <span data-i18n="statusRunning">En Marcha</span>
+            </div>
+          </div>
+
+          <!-- Navegación rápida 1-clic a las 6 vistas -->
+          <nav class="flex items-center gap-1 overflow-x-auto py-0.5" aria-label="Navegación principal">
+            <button onclick="navigateTo('nexo')" data-nav="nexo" class="nav-btn px-3 py-2 rounded-lg text-xs font-semibold hover:bg-slate-800 flex items-center gap-1.5 whitespace-nowrap">
+              <svg class="w-4 h-4" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" d="M3 12l2-2m0 0l7-7 7 7M5 10v10a1 1 0 001 1h3m10-11l2 2m-2-2v10a1 1 0 01-1 1h-3m-6 0h6"/></svg>
+              <span data-i18n="navNexo">Inicio / Nexo</span>
+            </button>
+            <button onclick="navigateTo('supervision')" data-nav="supervision" class="nav-btn px-3 py-2 rounded-lg text-xs font-semibold hover:bg-slate-800 flex items-center gap-1.5 whitespace-nowrap">
+              <svg class="w-4 h-4" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" d="M9 19v-6a2 2 0 00-2-2H5a2 2 0 00-2 2v6a2 2 0 002 2h2a2 2 0 002-2zm0 0V9a2 2 0 012-2h2a2 2 0 012 2v10m-6 0a2 2 0 002 2h2a2 2 0 002-2m0 0V5a2 2 0 012-2h2a2 2 0 012 2v14a2 2 0 01-2 2h-2a2 2 0 01-2-2z"/></svg>
+              <span data-i18n="navSupervision">Supervisión</span>
+            </button>
+            <button onclick="navigateTo('control')" data-nav="control" class="nav-btn px-3 py-2 rounded-lg text-xs font-semibold hover:bg-slate-800 flex items-center gap-1.5 whitespace-nowrap">
+              <svg class="w-4 h-4" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" d="M12 6V4m0 2a2 2 0 100 4m0-4a2 2 0 110 4m-6 8a2 2 0 100-4m0 4a2 2 0 110-4m0 4v2m0-6V4m6 6v10m6-2a2 2 0 100-4m0 4a2 2 0 110-4m0 4v2m0-6V4"/></svg>
+              <span data-i18n="navControl">Control Manual</span>
+            </button>
+            <button onclick="navigateTo('incidencias')" data-nav="incidencias" class="nav-btn px-3 py-2 rounded-lg text-xs font-semibold hover:bg-slate-800 flex items-center gap-1.5 whitespace-nowrap">
+              <svg class="w-4 h-4" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" d="M12 9v2m0 4h.01m-6.938 4h13.856c1.54 0 2.502-1.667 1.732-3L13.732 4c-.77-1.333-2.694-1.333-3.464 0L3.34 16c-.77 1.333.192 3 1.732 3z"/></svg>
+              <span data-i18n="navIncidents">Incidencias</span>
+              <span id="nav-incident-count" class="hidden px-1.5 py-0.5 text-[10px] font-bold rounded-full bg-red-600 text-white">0</span>
+            </button>
+            <button onclick="navigateTo('historico')" data-nav="historico" class="nav-btn px-3 py-2 rounded-lg text-xs font-semibold hover:bg-slate-800 flex items-center gap-1.5 whitespace-nowrap">
+              <svg class="w-4 h-4" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" d="M12 8v4l3 3m6-3a9 9 0 11-18 0 9 9 0 0118 0z"/></svg>
+              <span data-i18n="navHistory">Histórico</span>
+            </button>
+            <button onclick="navigateTo('cultivos')" data-nav="cultivos" class="nav-btn px-3 py-2 rounded-lg text-xs font-semibold hover:bg-slate-800 flex items-center gap-1.5 whitespace-nowrap">
+              <svg class="w-4 h-4" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" d="M5 3v4M3 5h4M6 17v4m-2-2h4m5-16l2.286 6.857L21 12l-5.714 2.143L13 21l-2.286-6.857L5 12l5.714-2.143L13 3z"/></svg>
+              <span data-i18n="navCrops">Cultivos</span>
+            </button>
+          </nav>
+
+          <!-- Controles Globales: Simulador, Vista 1024x600, Reloj, Idioma, Config, Usuario -->
+          <div class="flex items-center gap-2">
+            <!-- Dropdown Simulador de Fallos -->
+            <div class="relative">
+              <button onclick="toggleDropdown('sim-dropdown')" class="px-2.5 py-1.5 rounded-lg bg-amber-600 hover:bg-amber-500 text-white text-xs font-bold flex items-center gap-1.5 shadow">
+                <svg class="w-4 h-4" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" d="M13 10V3L4 14h7v7l9-11h-7z"/></svg>
+                <span class="hidden sm:inline" data-i18n="simFaults">Simulador de Fallos</span>
+              </button>
+              <div id="sim-dropdown" class="hidden absolute right-0 mt-2 w-72 bg-white text-slate-900 rounded-xl shadow-2xl border border-slate-200 p-2 z-50">
+                <div class="px-2 py-1.5 text-[11px] font-bold uppercase tracking-wider text-slate-500 border-b border-slate-100">Pruebas en Vivo (Escenarios IHM)</div>
+                <button onclick="simulateFault('helada')" class="w-full text-left px-3 py-2.5 rounded-lg hover:bg-red-50 text-xs font-semibold text-red-700 flex items-center gap-2 mt-1">
+                  <span>❄️</span> Simular Helada (Inv. 2 - Sector A)
+                </button>
+                <button onclick="simulateFault('bomba')" class="w-full text-left px-3 py-2.5 rounded-lg hover:bg-red-50 text-xs font-semibold text-red-700 flex items-center gap-2">
+                  <span>⚙️</span> Simular Avería Bomba B1 (Inv. 1)
+                </button>
+                <button onclick="simulateFault('sensor')" class="w-full text-left px-3 py-2.5 rounded-lg hover:bg-amber-50 text-xs font-semibold text-amber-700 flex items-center gap-2">
+                  <span>📡</span> Simular Sensor Sin Datos (Inv. 3 - Sec. B)
+                </button>
+                <button onclick="simulateFault('agua')" class="w-full text-left px-3 py-2.5 rounded-lg hover:bg-red-50 text-xs font-semibold text-red-700 flex items-center gap-2">
+                  <span>💧</span> Simular Corte General de Agua
+                </button>
+                <div class="border-t border-slate-100 my-1"></div>
+                <button onclick="simulateFault('reset')" class="w-full text-left px-3 py-2.5 rounded-lg hover:bg-emerald-50 text-xs font-bold text-emerald-700 flex items-center gap-2">
+                  <span>✅</span> Restablecer Todo Normal
+                </button>
+              </div>
+            </div>
+
+            <!-- Conmutador Vista Oficina vs Panel Caseta 1024x600 -->
+            <button onclick="togglePanelMode()" id="btn-panel-mode" title="Alternar Vista Oficina / Simular Panel Caseta 1024x600" class="hidden lg:inline-flex px-2.5 py-1.5 rounded-lg bg-slate-800 hover:bg-slate-700 border border-slate-600 text-xs font-semibold text-slate-200 items-center gap-1.5">
+              <svg class="w-4 h-4" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" d="M9.75 17L9 20l-1 1h8l-1-1-.75-3M3 13h18M5 17h14a2 2 0 002-2V5a2 2 0 00-2-2H5a2 2 0 00-2 2v10a2 2 0 002 2z"/></svg>
+              <span id="panel-mode-label">Panel 1024×600</span>
+            </button>
+
+            <!-- Reloj -->
+            <div class="hidden md:flex flex-col items-end text-right leading-tight px-2 border-l border-slate-700">
+              <span id="clock-time" class="text-xs font-bold tabular-nums">--:--:--</span>
+              <span id="clock-date" class="text-[10px] text-slate-400">--/--/----</span>
+            </div>
+
+            <!-- Selector de Idioma -->
+            <select id="lang-select" onchange="changeLanguage(this.value)" class="bg-slate-800 border border-slate-600 text-xs font-bold rounded-lg px-2 py-1.5 text-white focus:outline-none focus:ring-2 focus:ring-emerald-500">
+              <option value="es">ES</option>
+              <option value="va">VA</option>
+              <option value="en">EN</option>
+            </select>
+
+            <!-- Configuración Global -->
+            <button onclick="openModal('modal-settings')" title="Configuración Global" class="p-2 rounded-lg bg-slate-800 hover:bg-slate-700 text-slate-200">
+              <svg class="w-4 h-4" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" d="M10.325 4.317c.426-1.756 2.924-1.756 3.35 0a1.724 1.724 0 002.573 1.066c1.543-.94 3.31.826 2.37 2.37a1.724 1.724 0 001.065 2.572c1.756.426 1.756 2.924 0 3.35a1.724 1.724 0 00-1.066 2.573c.94 1.543-.826 3.31-2.37 2.37a1.724 1.724 0 00-2.572 1.065c-.426 1.756-2.924 1.756-3.35 0a1.724 1.724 0 00-2.573-1.066c-1.543.94-3.31-.826-2.37-2.37a1.724 1.724 0 00-1.065-2.572c-1.756-.426-1.756-2.924 0-3.35a1.724 1.724 0 001.066-2.573c-.94-1.543.826-3.31 2.37-2.37.996.608 2.296.07 2.572-1.065z"/><path stroke-linecap="round" stroke-linejoin="round" d="M15 12a3 3 0 11-6 0 3 3 0 016 0z"/></svg>
+            </button>
+
+            <!-- Menú de Usuario / Sesión -->
+            <div class="relative">
+              <button onclick="toggleDropdown('user-dropdown')" class="px-2.5 py-1.5 rounded-lg bg-slate-800 hover:bg-slate-700 border border-slate-600 flex items-center gap-2">
+                <span id="user-avatar" class="w-6 h-6 rounded-full bg-emerald-600 text-[11px] font-bold flex items-center justify-center">A</span>
+                <div class="hidden sm:block text-left leading-tight">
+                  <div id="user-name-top" class="text-xs font-bold">Antonio</div>
+                  <div id="user-role-top" class="text-[10px] text-emerald-400">Agricultor</div>
+                </div>
+              </button>
+              <div id="user-dropdown" class="hidden absolute right-0 mt-2 w-64 bg-white text-slate-900 rounded-xl shadow-2xl border border-slate-200 p-2 z-50">
+                <div class="px-2 py-1.5 text-[11px] font-bold uppercase text-slate-500 border-b border-slate-100">Cambiar Perfil de Sesión</div>
+                <div id="user-list-menu" class="mt-1 space-y-1"></div>
+                <div class="border-t border-slate-100 my-1.5"></div>
+                <button id="btn-admin-register" onclick="openModal('modal-register-user'); closeAllDropdowns();" class="hidden w-full text-left px-3 py-2 rounded-lg hover:bg-emerald-50 text-xs font-bold text-emerald-700">
+                  + Registrar Nuevo Usuario
+                </button>
+                <button onclick="logoutSession()" class="w-full text-left px-3 py-2 rounded-lg hover:bg-slate-100 text-xs font-semibold text-slate-700">
+                  Cerrar Sesión
+                </button>
+              </div>
+            </div>
+          </div>
+        </div>
+      </header>
+
+      <!-- 2. BANNER PERSISTENTE DE EMERGENCIA (VISIBLE EN TODAS LAS PANTALLAS) -->
+      <div id="emergency-banner" class="hidden emergency-banner-anim text-white px-4 py-3 shadow-lg border-b-4 border-red-900 z-30 no-print">
+        <div class="max-w-[1600px] mx-auto flex flex-col lg:flex-row items-start lg:items-center justify-between gap-3">
+          <div class="flex items-start gap-3">
+            <div class="p-2 bg-white/20 rounded-lg shrink-0 mt-0.5">
+              <svg class="w-7 h-7 text-white" fill="none" stroke="currentColor" stroke-width="2.5" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" d="M12 9v2m0 4h.01m-6.938 4h13.856c1.54 0 2.502-1.667 1.732-3L13.732 4c-.77-1.333-2.694-1.333-3.464 0L3.34 16c-.77 1.333.192 3 1.732 3z"/></svg>
+            </div>
+            <div>
+              <div class="flex flex-wrap items-center gap-2">
+                <span class="px-2 py-0.5 bg-white text-red-700 text-xs font-extrabold rounded uppercase">ALERTA CRÍTICA DETECTADA</span>
+                <span id="eb-status-pill" class="px-2 py-0.5 bg-red-950/60 text-white text-xs font-bold rounded">ACTIVA</span>
+                <span id="eb-title" class="font-extrabold text-base md:text-lg tracking-tight"></span>
+              </div>
+              <p id="eb-details" class="text-sm text-red-50 mt-0.5 font-medium"></p>
+              <p id="eb-rec" class="text-xs md:text-sm text-amber-200 font-bold mt-1"></p>
+            </div>
+          </div>
+          <div class="flex flex-wrap items-center gap-2 shrink-0 w-full lg:w-auto">
+            <button id="eb-btn-attend" class="touch-btn px-4 py-2 bg-amber-500 hover:bg-amber-400 text-slate-950 font-extrabold text-xs md:text-sm rounded-xl shadow-md">
+              ATENDER ALERTA
+            </button>
+            <button id="eb-btn-ack" class="touch-btn px-4 py-2 bg-slate-900/80 hover:bg-slate-900 text-white font-bold text-xs md:text-sm rounded-xl border border-white/30">
+              RECONOCER / SILENCIAR
+            </button>
+            <button onclick="navigateTo('incidencias')" class="touch-btn px-3 py-2 bg-white/15 hover:bg-white/25 text-white font-bold text-xs md:text-sm rounded-xl">
+              VER INCIDENCIAS
+            </button>
+          </div>
+        </div>
+      </div>
+
+      <!-- CONTENIDO PRINCIPAL DINÁMICO -->
+      <main id="main-content" class="flex-1 max-w-[1600px] w-full mx-auto p-3 md:p-5">
+        <!-- Se renderiza dinámicamente la vista activa -->
+      </main>
+
+    </div>
+  </div>
+
+  <!-- TOAST DE NOTIFICACIONES -->
+  <div id="toast-container" class="fixed bottom-4 right-4 z-50 flex flex-col gap-2 max-w-md no-print"></div>
+
+  <!-- MODAL: CONFIRMACIÓN OBLIGATORIA DE ACCIÓN CRÍTICA (RF-19) -->
+  <div id="modal-confirm" class="hidden fixed inset-0 bg-slate-900/70 backdrop-blur-sm z-50 flex items-center justify-center p-4">
+    <div class="bg-white rounded-2xl shadow-2xl border border-slate-200 max-w-lg w-full p-6">
+      <div class="flex items-center gap-3 text-amber-600 mb-3">
+        <div class="p-2.5 bg-amber-100 rounded-xl">
+          <svg class="w-6 h-6" fill="none" stroke="currentColor" stroke-width="2.2" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" d="M12 9v2m0 4h.01m-6.938 4h13.856c1.54 0 2.502-1.667 1.732-3L13.732 4c-.77-1.333-2.694-1.333-3.464 0L3.34 16c-.77 1.333.192 3 1.732 3z"/></svg>
+        </div>
+        <h3 id="mc-title" class="text-lg font-extrabold text-slate-900">Confirmar Operación Crítica</h3>
+      </div>
+      <div id="mc-body" class="text-sm text-slate-700 space-y-2 mb-5"></div>
+      <div id="mc-warning" class="hidden mb-5 p-3 rounded-xl bg-amber-50 border border-amber-300 text-amber-900 text-xs font-semibold"></div>
+      <div class="flex flex-wrap justify-end gap-3">
+        <button onclick="closeModal('modal-confirm')" class="touch-btn px-5 py-2.5 rounded-xl bg-slate-200 hover:bg-slate-300 text-slate-800 font-bold text-sm">Cancelar</button>
+        <button id="mc-btn-extra" class="hidden touch-btn px-4 py-2.5 rounded-xl bg-amber-600 hover:bg-amber-700 text-white font-bold text-sm"></button>
+        <button id="mc-btn-ok" class="touch-btn px-6 py-2.5 rounded-xl bg-emerald-700 hover:bg-emerald-800 text-white font-bold text-sm shadow">Confirmar y Ejecutar</button>
+      </div>
+    </div>
+  </div>
+
+  <!-- MODAL: CONFIGURACIÓN GLOBAL -->
+  <div id="modal-settings" class="hidden fixed inset-0 bg-slate-900/70 backdrop-blur-sm z-50 flex items-center justify-center p-4">
+    <div class="bg-white rounded-2xl shadow-2xl border border-slate-200 max-w-md w-full p-6">
+      <div class="flex items-center justify-between border-b border-slate-200 pb-3 mb-4">
+        <h3 class="text-lg font-extrabold text-slate-900">Configuración Global</h3>
+        <button onclick="closeModal('modal-settings')" class="p-1.5 rounded-lg hover:bg-slate-100 text-slate-500 font-bold">✕</button>
+      </div>
+      <div class="space-y-4 text-sm">
+        <div>
+          <label class="block font-bold text-slate-700 mb-1.5">Unidades de Temperatura</label>
+          <div class="grid grid-cols-2 gap-2">
+            <button onclick="setTempUnit('C')" id="unit-btn-C" class="touch-btn rounded-xl border-2 font-bold">Grados Celsius (°C)</button>
+            <button onclick="setTempUnit('F')" id="unit-btn-F" class="touch-btn rounded-xl border-2 font-bold">Fahrenheit (°F)</button>
+          </div>
+        </div>
+        <div>
+          <label class="block font-bold text-slate-700 mb-1.5">Volumen de Alarmas Acústicas: <span id="vol-label" class="text-emerald-700">70%</span></label>
+          <div class="flex items-center gap-3">
+            <input type="range" id="vol-slider" min="15" max="100" value="70" oninput="setAlarmVolume(this.value)" class="flex-1 accent-emerald-700 h-2 bg-slate-200 rounded-lg cursor-pointer" />
+            <button onclick="playAlarmSound('test')" class="px-3 py-2 rounded-lg bg-slate-800 hover:bg-slate-700 text-white text-xs font-bold">Probar Sonido</button>
+          </div>
+          <p class="text-[11px] text-slate-500 mt-1">Volumen mínimo de seguridad garantizado (15%) según RNF-23.</p>
+        </div>
+        <div class="flex items-center justify-between p-3 rounded-xl bg-slate-50 border border-slate-200">
+          <div>
+            <div class="font-bold text-slate-800">Modo Alto Contraste</div>
+            <div class="text-xs text-slate-500">Mejora la visibilidad con luz solar directa</div>
+          </div>
+          <input type="checkbox" id="chk-high-contrast" onchange="toggleHighContrast(this.checked)" class="w-5 h-5 accent-emerald-700 cursor-pointer" />
+        </div>
+        <div class="flex items-center justify-between p-3 rounded-xl bg-slate-50 border border-slate-200">
+          <div>
+            <div class="font-bold text-slate-800">Notificaciones Emergentes</div>
+            <div class="text-xs text-slate-500">Avisos en pantalla ante desviaciones</div>
+          </div>
+          <input type="checkbox" id="chk-notifs" checked onchange="state.settings.notifications = this.checked" class="w-5 h-5 accent-emerald-700 cursor-pointer" />
+        </div>
+      </div>
+      <div class="mt-6 flex justify-end">
+        <button onclick="closeModal('modal-settings'); showToast('Preferencias globales guardadas correctamente', 'success');" class="touch-btn px-6 py-2.5 rounded-xl bg-emerald-700 hover:bg-emerald-800 text-white font-bold text-sm">Guardar y Cerrar</button>
+      </div>
+    </div>
+  </div>
+
+  <!-- MODAL: REGISTRAR USUARIO (SOLO ADMIN) -->
+  <div id="modal-register-user" class="hidden fixed inset-0 bg-slate-900/70 backdrop-blur-sm z-50 flex items-center justify-center p-4">
+    <div class="bg-white rounded-2xl shadow-2xl border border-slate-200 max-w-md w-full p-6">
+      <h3 class="text-lg font-extrabold text-slate-900 mb-4">Registrar Nuevo Usuario (Admin)</h3>
+      <form onsubmit="handleRegisterUser(event)" class="space-y-3 text-sm">
+        <div>
+          <label class="block font-bold text-slate-700 mb-1">Nombre completo</label>
+          <input type="text" id="reg-name" required placeholder="Ej. María Gómez" class="w-full px-3 py-2.5 rounded-xl border border-slate-300 focus:ring-2 focus:ring-emerald-600 focus:outline-none" />
+        </div>
+        <div>
+          <label class="block font-bold text-slate-700 mb-1">Rol y Permisos</label>
+          <select id="reg-role" class="w-full px-3 py-2.5 rounded-xl border border-slate-300 focus:ring-2 focus:ring-emerald-600 focus:outline-none">
+            <option value="Agricultor">Agricultor (Control manual y configuración)</option>
+            <option value="Técnica">Técnico/a de Cooperativa (Supervisión, históricos y perfiles)</option>
+            <option value="Administrador">Administrador (Acceso total + gestión de usuarios)</option>
+          </select>
+        </div>
+        <div class="flex justify-end gap-2 pt-3">
+          <button type="button" onclick="closeModal('modal-register-user')" class="touch-btn px-4 py-2 rounded-xl bg-slate-200 text-slate-800 font-bold">Cancelar</button>
+          <button type="submit" class="touch-btn px-5 py-2 rounded-xl bg-emerald-700 text-white font-bold">Registrar Usuario</button>
+        </div>
+      </form>
+    </div>
+  </div>
+
+  <!-- MODAL: INICIO DE SESIÓN (CUANDO SE CIERRA SESIÓN) -->
+  <div id="modal-login" class="hidden fixed inset-0 bg-slate-900/90 backdrop-blur-sm z-50 flex items-center justify-center p-4">
+    <div class="bg-white rounded-2xl shadow-2xl border border-slate-200 max-w-md w-full p-6">
+      <div class="flex items-center gap-3 mb-4">
+        <div class="w-10 h-10 rounded-xl bg-emerald-700 text-white flex items-center justify-center font-extrabold">GCS</div>
+        <div>
+          <h3 class="text-lg font-extrabold text-slate-900">Iniciar Sesión — UPV DSIC</h3>
+          <p class="text-xs text-slate-500">Seleccione su perfil de acceso autorizado</p>
+        </div>
+      </div>
+      <div id="login-user-cards" class="space-y-2 mb-4"></div>
+    </div>
+  </div>
+
+  <!-- MODAL: CREAR / EDITAR PERFIL DE CULTIVO (RF-71 VALIDACIÓN) -->
+  <div id="modal-profile" class="hidden fixed inset-0 bg-slate-900/70 backdrop-blur-sm z-50 flex items-center justify-center p-4 overflow-y-auto">
+    <div class="bg-white rounded-2xl shadow-2xl border border-slate-200 max-w-xl w-full p-6 my-8">
+      <div class="flex items-center justify-between border-b border-slate-200 pb-3 mb-4">
+        <h3 id="mp-title" class="text-lg font-extrabold text-slate-900">Perfil de Cultivo</h3>
+        <button onclick="closeModal('modal-profile')" class="p-1.5 rounded-lg hover:bg-slate-100 text-slate-500 font-bold">✕</button>
+      </div>
+      <form id="form-profile" onsubmit="saveCropProfile(event)" class="space-y-4 text-sm">
+        <input type="hidden" id="pf-id" />
+        <div class="grid grid-cols-1 sm:grid-cols-2 gap-3">
+          <div>
+            <label class="block font-bold text-slate-700 mb-1">Nombre del Perfil</label>
+            <input type="text" id="pf-name" required oninput="validateProfileForm()" class="w-full px-3 py-2 rounded-xl border border-slate-300" placeholder="Ej. Pimiento California" />
+          </div>
+          <div>
+            <label class="block font-bold text-slate-700 mb-1">Radiación Máx. Mallas (W/m²)</label>
+            <input type="number" id="pf-rad" required min="200" max="1200" oninput="validateProfileForm()" class="w-full px-3 py-2 rounded-xl border border-slate-300" />
+          </div>
+        </div>
+        <div class="p-3 bg-slate-50 rounded-xl border border-slate-200">
+          <div class="font-bold text-slate-800 mb-2">Rangos de Temperatura (°C) — Coherencia RF-71</div>
+          <div class="grid grid-cols-2 sm:grid-cols-5 gap-2">
+            <div>
+              <label class="block text-[11px] font-bold text-red-700">Umbral Helada</label>
+              <input type="number" step="0.5" id="pf-frost" required oninput="validateProfileForm()" class="w-full px-2 py-1.5 rounded-lg border border-slate-300" />
+            </div>
+            <div>
+              <label class="block text-[11px] font-bold text-slate-600">Tª Mínima</label>
+              <input type="number" step="0.5" id="pf-tmin" required oninput="validateProfileForm()" class="w-full px-2 py-1.5 rounded-lg border border-slate-300" />
+            </div>
+            <div>
+              <label class="block text-[11px] font-bold text-emerald-700">Óptima Mín</label>
+              <input type="number" step="0.5" id="pf-toptmin" required oninput="validateProfileForm()" class="w-full px-2 py-1.5 rounded-lg border border-slate-300" />
+            </div>
+            <div>
+              <label class="block text-[11px] font-bold text-emerald-700">Óptima Máx</label>
+              <input type="number" step="0.5" id="pf-toptmax" required oninput="validateProfileForm()" class="w-full px-2 py-1.5 rounded-lg border border-slate-300" />
+            </div>
+            <div>
+              <label class="block text-[11px] font-bold text-amber-700">Tª Máxima</label>
+              <input type="number" step="0.5" id="pf-tmax" required oninput="validateProfileForm()" class="w-full px-2 py-1.5 rounded-lg border border-slate-300" />
+            </div>
+          </div>
+        </div>
+        <div class="grid grid-cols-2 gap-3">
+          <div>
+            <label class="block font-bold text-slate-700 mb-1">Humedad Suelo Mín (%)</label>
+            <input type="number" id="pf-smin" required min="10" max="95" oninput="validateProfileForm()" class="w-full px-3 py-2 rounded-xl border border-slate-300" />
+          </div>
+          <div>
+            <label class="block font-bold text-slate-700 mb-1">Humedad Suelo Máx (%)</label>
+            <input type="number" id="pf-smax" required min="10" max="100" oninput="validateProfileForm()" class="w-full px-3 py-2 rounded-xl border border-slate-300" />
+          </div>
+        </div>
+        <div>
+          <label class="block font-bold text-slate-700 mb-1">Nota Agronómica</label>
+          <input type="text" id="pf-agro" class="w-full px-3 py-2 rounded-xl border border-slate-300" placeholder="Ej. Solanácea sensible al frío nocturno" />
+        </div>
+        <!-- Mensaje de error de validación en tiempo real -->
+        <div id="pf-error" class="hidden p-3 rounded-xl bg-red-50 border border-red-300 text-red-800 text-xs font-bold"></div>
+        <div class="flex justify-end gap-2 pt-2">
+          <button type="button" onclick="closeModal('modal-profile')" class="touch-btn px-4 py-2 rounded-xl bg-slate-200 text-slate-800 font-bold">Cancelar</button>
+          <button type="submit" id="pf-submit-btn" class="touch-btn px-6 py-2 rounded-xl bg-emerald-700 hover:bg-emerald-800 text-white font-bold disabled:opacity-40 disabled:cursor-not-allowed">Guardar Perfil</button>
+        </div>
+      </form>
+    </div>
+  </div>
+
+  <!-- MODAL: REGISTRAR NUEVA COSECHA -->
+  <div id="modal-harvest" class="hidden fixed inset-0 bg-slate-900/70 backdrop-blur-sm z-50 flex items-center justify-center p-4">
+    <div class="bg-white rounded-2xl shadow-2xl border border-slate-200 max-w-lg w-full p-6">
+      <h3 class="text-lg font-extrabold text-slate-900 mb-4">Registrar Nueva Cosecha</h3>
+      <form onsubmit="saveNewHarvest(event)" class="space-y-3 text-sm">
+        <div class="grid grid-cols-2 gap-3">
+          <div>
+            <label class="block font-bold text-slate-700 mb-1">Invernadero</label>
+            <select id="hv-gh" class="w-full px-3 py-2 rounded-xl border border-slate-300">
+              <option value="Invernadero 1">Invernadero 1</option>
+              <option value="Invernadero 2">Invernadero 2</option>
+              <option value="Invernadero 3">Invernadero 3</option>
+            </select>
+          </div>
+          <div>
+            <label class="block font-bold text-slate-700 mb-1">Sector</label>
+            <select id="hv-sec" class="w-full px-3 py-2 rounded-xl border border-slate-300">
+              <option value="Sector A">Sector A</option>
+              <option value="Sector B">Sector B</option>
+            </select>
+          </div>
+        </div>
+        <div class="grid grid-cols-2 gap-3">
+          <div>
+            <label class="block font-bold text-slate-700 mb-1">Cultivo y Variedad</label>
+            <input type="text" id="hv-crop" required placeholder="Ej. Tomate Pera (Caniles)" class="w-full px-3 py-2 rounded-xl border border-slate-300" />
+          </div>
+          <div>
+            <label class="block font-bold text-slate-700 mb-1">Superficie (m²)</label>
+            <input type="number" id="hv-area" required value="500" min="50" class="w-full px-3 py-2 rounded-xl border border-slate-300" />
+          </div>
+        </div>
+        <div class="grid grid-cols-2 gap-3">
+          <div>
+            <label class="block font-bold text-slate-700 mb-1">Fecha Plantación</label>
+            <input type="date" id="hv-start" required value="2026-06-15" class="w-full px-3 py-2 rounded-xl border border-slate-300" />
+          </div>
+          <div>
+            <label class="block font-bold text-slate-700 mb-1">Fecha Finalización</label>
+            <input type="date" id="hv-end" required value="2026-11-30" class="w-full px-3 py-2 rounded-xl border border-slate-300" />
+          </div>
+        </div>
+        <div class="grid grid-cols-2 gap-3">
+          <div>
+            <label class="block font-bold text-slate-700 mb-1">Producción Total (kg)</label>
+            <input type="number" id="hv-kg" required value="4850" min="1" class="w-full px-3 py-2 rounded-xl border border-slate-300" />
+          </div>
+          <div>
+            <label class="block font-bold text-slate-700 mb-1">Observaciones</label>
+            <input type="text" id="hv-obs" placeholder="Buen calibre, sin heladas" class="w-full px-3 py-2 rounded-xl border border-slate-300" />
+          </div>
+        </div>
+        <div class="flex justify-end gap-2 pt-3">
+          <button type="button" onclick="closeModal('modal-harvest')" class="touch-btn px-4 py-2 rounded-xl bg-slate-200 text-slate-800 font-bold">Cancelar</button>
+          <button type="submit" class="touch-btn px-6 py-2 rounded-xl bg-emerald-700 text-white font-bold">Guardar Cosecha</button>
+        </div>
+      </form>
+    </div>
+  </div>
+
+  <script>
+    // =========================================================================
+    // 1. TRADUCCIONES (ES / VA / EN)
+    // =========================================================================
+    const i18n = {
+      es: {
+        subtitle: "Control de Invernaderos",
+        statusRunning: "En Marcha",
+        statusAlert: "ALERTA ACTIVA",
+        navNexo: "Inicio / Nexo",
+        navSupervision: "Supervisión",
+        navControl: "Control Manual",
+        navIncidents: "Incidencias",
+        navHistory: "Histórico",
+        navCrops: "Cultivos",
+        simFaults: "Simulador de Fallos",
+        backNexo: "Volver al Inicio / Nexo"
+      },
+      va: {
+        subtitle: "Control d'Hivernacles",
+        statusRunning: "En Marxa",
+        statusAlert: "ALERTA ACTIVA",
+        navNexo: "Inici / Nexe",
+        navSupervision: "Supervisió",
+        navControl: "Control Manual",
+        navIncidents: "Incidències",
+        navHistory: "Històric",
+        navCrops: "Cultius",
+        simFaults: "Simulador d'Avaries",
+        backNexo: "Tornar a l'Inici / Nexe"
+      },
+      en: {
+        subtitle: "Greenhouse Control",
+        statusRunning: "Running",
+        statusAlert: "ACTIVE ALERT",
+        navNexo: "Home / Hub",
+        navSupervision: "Monitoring",
+        navControl: "Manual Control",
+        navIncidents: "Incidents",
+        navHistory: "History",
+        navCrops: "Crops",
+        simFaults: "Fault Simulator",
+        backNexo: "Back to Home / Hub"
+      }
+    };
+
+    // =========================================================================
+    // 2. ESTADO GLOBAL DE LA APLICACIÓN (DATOS INICIALES REALISTAS)
+    // =========================================================================
+    const state = {
+      currentView: 'nexo',
+      selectedGhId: 1,
+      selectedSectorId: 'A',
+      incidentTab: 'active',
+      historyTab: 'trends',
+      panelSimMode: false,
+      settings: {
+        lang: 'es',
+        tempUnit: 'C',
+        volume: 70,
+        highContrast: false,
+        notifications: true
+      },
+      waterCutActive: false, // Enclavamiento lógico RF-69
+      tempAuthElena: false,  // Autorización temporal para Elena en Control Manual
+      users: [
+        { id: 1, name: 'Antonio', role: 'Agricultor', canControl: true, canConfig: true, isAdmin: false, avatar: 'A' },
+        { id: 2, name: 'Elena', role: 'Técnica de Cooperativa', canControl: false, canConfig: true, isAdmin: false, avatar: 'E' },
+        { id: 3, name: 'Admin', role: 'Administrador', canControl: true, canConfig: true, isAdmin: true, avatar: 'AD' }
+      ],
+      currentUser: null, // se asigna Antonio al iniciar
+
+      // Perfiles agronómicos
+      cropProfiles: [
+        { id: 'tomate_pera', name: 'Tomate Pera', frost: 2.0, tMin: 12, tOptMin: 18, tOptMax: 26, tMax: 32, sMin: 55, sMax: 75, radMax: 800, agro: 'Solanácea de alta producción. Compatible con Tomate Cherry.' },
+        { id: 'tomate_cherry', name: 'Tomate Cherry', frost: 2.5, tMin: 13, tOptMin: 19, tOptMax: 27, tMax: 33, sMin: 55, sMax: 72, radMax: 820, agro: 'Requiere buena ventilación para evitar humedad excesiva.' },
+        { id: 'pimiento_cal', name: 'Pimiento California', frost: 4.0, tMin: 14, tOptMin: 20, tOptMax: 26, tMax: 32, sMin: 65, sMax: 75, radMax: 750, agro: 'Muy sensible a bajas temperaturas nocturnas (< 4°C).' },
+        { id: 'pimiento_ita', name: 'Pimiento Italiano', frost: 3.5, tMin: 13, tOptMin: 19, tOptMax: 26, tMax: 31, sMin: 60, sMax: 75, radMax: 760, agro: 'Buena tolerancia térmica diurna; evitar encharcamiento.' }
+      ],
+
+      // 3 Invernaderos con 2 sectores cada uno (A y B)
+      greenhouses: [
+        {
+          id: 1, name: 'Invernadero 1',
+          tempInt: 23.4, tempExt: 16.2, humInt: 64, humExt: 52, rad: 610,
+          devices: {
+            pump: { status: 'Operativa', active: false, fault: false, timerRemaining: 0 },
+            heating: { active: false },
+            windows: { open: false },
+            shades: { deployed: false }
+          },
+          sectors: {
+            A: { id: 'A', name: 'Sector A', profileId: 'tomate_pera', variety: 'Caniles F1', plantDate: '2026-09-10', soilHum: 66, sensorFault: false, lastValidSoil: '66% a las 19:25', valveOpen: false, prevCrops: ['Pimiento Italiano (2025-2026)', 'Tomate Pera (2024-2025)'] },
+            B: { id: 'B', name: 'Sector B', profileId: 'tomate_cherry', variety: 'Sweetelle', plantDate: '2026-09-14', soilHum: 63, sensorFault: false, lastValidSoil: '63% a las 19:25', valveOpen: false, prevCrops: ['Tomate Cherry (2025-2026)'] }
+          }
+        },
+        {
+          id: 2, name: 'Invernadero 2',
+          tempInt: 21.8, tempExt: 16.2, humInt: 68, humExt: 52, rad: 590,
+          devices: {
+            pump: { status: 'Operativa', active: false, fault: false, timerRemaining: 0 },
+            heating: { active: false },
+            windows: { open: true },
+            shades: { deployed: false }
+          },
+          sectors: {
+            A: { id: 'A', name: 'Sector A', profileId: 'pimiento_cal', variety: 'Claudio Rojo', plantDate: '2026-08-25', soilHum: 69, sensorFault: false, lastValidSoil: '69% a las 19:25', valveOpen: false, prevCrops: ['Tomate Pera (2025-2026)'] },
+            B: { id: 'B', name: 'Sector B', profileId: 'pimiento_ita', variety: 'Palermo', plantDate: '2026-08-28', soilHum: 67, sensorFault: false, lastValidSoil: '67% a las 19:25', valveOpen: false, prevCrops: ['Pimiento California (2025-2026)'] }
+          }
+        },
+        {
+          id: 3, name: 'Invernadero 3',
+          tempInt: 22.6, tempExt: 16.2, humInt: 62, humExt: 52, rad: 605,
+          devices: {
+            pump: { status: 'Operativa', active: false, fault: false, timerRemaining: 0 },
+            heating: { active: false },
+            windows: { open: false },
+            shades: { deployed: false }
+          },
+          sectors: {
+            A: { id: 'A', name: 'Sector A', profileId: 'tomate_pera', variety: 'Rebelión', plantDate: '2026-09-18', soilHum: 64, sensorFault: false, lastValidSoil: '64% a las 19:25', valveOpen: false, prevCrops: ['Tomate Cherry (2025-2026)'] },
+            B: { id: 'B', name: 'Sector B', profileId: 'pimiento_cal', variety: 'Melchor', plantDate: '2026-09-20', soilHum: 68, sensorFault: false, lastValidSoil: '68% a las 19:25', valveOpen: false, prevCrops: ['Tomate Pera (2025-2026)'] }
+          }
+        }
+      ],
+
+      // Incidencias (activas e históricas)
+      incidents: [
+        {
+          id: 'INC-101', severity: 'warning', type: 'Temperatura alta',
+          title: 'Temperatura interior elevada en Invernadero 1',
+          cause: 'Temperatura interior alcanzó 29.4°C (rango óptimo Tomate Pera: 18-26°C) por alta radiación.',
+          ghId: 1, sector: 'Sector A', timestamp: '08/12/2026 13:40', duration: '35 min',
+          status: 'Resuelta', recommendations: ['Abrir ventanas cenitales', 'Desplegar mallas de sombreo'],
+          notes: 'Ventanas abiertas manualmente por Antonio; temperatura estabilizada en 24°C.'
+        },
+        {
+          id: 'INC-102', severity: 'warning', type: 'Sensor sin datos',
+          title: 'Desconexión puntual sensor humedad suelo',
+          cause: 'El sensor de humedad del Sector B dejó de transmitir durante 18 minutos.',
+          ghId: 3, sector: 'Sector B', timestamp: '05/12/2026 10:12', duration: '18 min',
+          status: 'Resuelta', recommendations: ['Revisar conector de sonda en campo', 'Verificar cableado'],
+          notes: 'Conector reajustado por Elena durante visita técnica.'
+        },
+        {
+          id: 'INC-103', severity: 'critical', type: 'Helada',
+          title: 'Riesgo de helada nocturna en Invernadero 2',
+          cause: 'Temperatura interior descendió a 3.9°C (umbral helada Pimiento: 4.0°C).',
+          ghId: 2, sector: 'Sector A', timestamp: '01/12/2026 03:14', duration: '42 min',
+          status: 'Resuelta', recommendations: ['Cerrar ventanas cenitales', 'Activar calefacción'],
+          notes: 'Calefacción activada a las 03:16. Sin daños en el cultivo.'
+        }
+      ],
+
+      // Resultados de cosechas anteriores
+      harvests: [
+        { id: 1, gh: 'Invernadero 1', sector: 'Sector A', crop: 'Tomate Pera (Caniles)', start: '2025-09-10', end: '2026-03-15', days: 186, kg: 5420, area: 500, incidents: 2, obs: 'Excelente calibre y rendimiento.', selected: true },
+        { id: 2, gh: 'Invernadero 1', sector: 'Sector B', crop: 'Tomate Cherry (Sweetelle)', start: '2025-09-12', end: '2026-03-10', days: 179, kg: 3980, area: 500, incidents: 1, obs: 'Alta dulzura Brix.', selected: true },
+        { id: 3, gh: 'Invernadero 2', sector: 'Sector A', crop: 'Pimiento California (Claudio)', start: '2025-08-20', end: '2026-02-28', days: 192, kg: 4610, area: 500, incidents: 3, obs: '1 episodio de frío controlado.', selected: true },
+        { id: 4, gh: 'Invernadero 3', sector: 'Sector A', crop: 'Tomate Pera (Rebelión)', start: '2025-09-15', end: '2026-03-20', days: 186, kg: 5150, area: 500, incidents: 2, obs: 'Producción uniforme.', selected: false }
+      ],
+
+      // Registro de actividad (Auditoría inmutable)
+      auditLog: [
+        { time: '09/12/2026 08:15:10', user: 'Antonio (Agricultor)', location: 'Invernadero 2 > General', action: 'Abrir Ventanas Cenitales', oldVal: 'Cerradas', newVal: 'Abiertas', result: 'Confirmado' },
+        { time: '08/12/2026 17:42:05', user: 'Elena (Técnica)', location: 'Invernadero 3 > Sector B', action: 'Asignar Perfil de Cultivo', oldVal: 'Tomate Pera', newVal: 'Pimiento California', result: 'Guardado' },
+        { time: '08/12/2026 13:42:30', user: 'Antonio (Agricultor)', location: 'Invernadero 1 > General', action: 'Desplegar Mallas Sombreo', oldVal: 'Recogidas', newVal: 'Desplegadas', result: 'Confirmado' }
+      ],
+
+      // Filtros temporales
+      filters: {
+        incGh: 'all', incType: 'all', incStatus: 'all', incSearch: '',
+        trendVar: 'tempInt', trendRange: '7d', trendOverlay: true,
+        auditUser: 'all', auditGh: 'all', auditSearch: ''
+      }
+    };
+
+    state.currentUser = state.users[0]; // Antonio por defecto
+    let activeTrendChart = null;
+    let activeHarvestChart = null;
+    let audioCtx = null;
+
+    // =========================================================================
+    // 3. UTILIDADES (AUDIO, FORMATO, LOG, TOASTS, MODALES)
+    // =========================================================================
+    function formatTemp(cVal) {
+      if (state.settings.tempUnit === 'F') {
+        return ((cVal * 9 / 5) + 32).toFixed(1) + ' °F';
+      }
+      return cVal.toFixed(1) + ' °C';
+    }
+
+    function nowFormatted() {
+      const d = new Date();
+      return d.toLocaleDateString('es-ES') + ' ' + d.toLocaleTimeString('es-ES', { hour12: false });
+    }
+
+    function getProfile(id) {
+      return state.cropProfiles.find(p => p.id === id) || state.cropProfiles[0];
+    }
+
+    function getGh(id) {
+      return state.greenhouses.find(g => g.id === Number(id)) || state.greenhouses[0];
+    }
+
+    function addAuditLog(location, action, oldVal, newVal, result = 'Confirmado') {
+      state.auditLog.unshift({
+        time: nowFormatted(),
+        user: `${state.currentUser.name} (${state.currentUser.role.split(' ')[0]})`,
+        location, action, oldVal, newVal, result
+      });
+    }
+
+    function playAlarmSound(type = 'critical') {
+      try {
+        if (!audioCtx) audioCtx = new (window.AudioContext || window.webkitAudioContext)();
+        const gain = audioCtx.createGain();
+        const vol = Math.max(0.15, state.settings.volume / 100) * 0.25;
+        gain.gain.setValueAtTime(vol, audioCtx.currentTime);
+        gain.connect(audioCtx.destination);
+
+        const osc = audioCtx.createOscillator();
+        osc.connect(gain);
+        if (type === 'critical') {
+          osc.type = 'sawtooth';
+          osc.frequency.setValueAtTime(880, audioCtx.currentTime);
+          osc.frequency.setValueAtTime(660, audioCtx.currentTime + 0.18);
+          osc.frequency.setValueAtTime(880, audioCtx.currentTime + 0.36);
+          osc.start();
+          osc.stop(audioCtx.currentTime + 0.55);
+        } else {
+          osc.type = 'sine';
+          osc.frequency.setValueAtTime(520, audioCtx.currentTime);
+          osc.start();
+          osc.stop(audioCtx.currentTime + 0.25);
+        }
+      } catch (e) { /* AudioContext requiere interacción previa en algunos navegadores */ }
+    }
+
+    function showToast(msg, type = 'info') {
+      const colors = {
+        success: 'bg-emerald-700 text-white border-emerald-900',
+        warning: 'bg-amber-600 text-white border-amber-800',
+        error: 'bg-red-700 text-white border-red-900',
+        info: 'bg-slate-800 text-white border-slate-950'
+      };
+      const el = document.createElement('div');
+      el.className = `px-4 py-3 rounded-xl shadow-xl border-l-4 text-sm font-bold flex items-center justify-between gap-3 ${colors[type] || colors.info}`;
+      el.innerHTML = `<span>${msg}</span><button onclick="this.parentElement.remove()" class="opacity-75 hover:opacity-100">✕</button>`;
+      document.getElementById('toast-container').appendChild(el);
+      setTimeout(() => el.remove(), 4500);
+    }
+
+    function openModal(id) { document.getElementById(id).classList.remove('hidden'); }
+    function closeModal(id) { document.getElementById(id).classList.add('hidden'); }
+    function toggleDropdown(id) {
+      const el = document.getElementById(id);
+      const isHidden = el.classList.contains('hidden');
+      closeAllDropdowns();
+      if (isHidden) el.classList.remove('hidden');
+    }
+    function closeAllDropdowns() {
+      ['sim-dropdown', 'user-dropdown'].forEach(id => {
+        const el = document.getElementById(id);
+        if (el) el.classList.add('hidden');
+      });
+    }
+    document.addEventListener('click', (e) => {
+      if (!e.target.closest('.relative')) closeAllDropdowns();
+    });
+
+    // =========================================================================
+    // 4. SIMULADOR DE FALLOS EN VIVO (ESCENARIOS IHM)
+    // =========================================================================
+    function simulateFault(type) {
+      closeAllDropdowns();
+      if (type === 'helada') {
+        const gh2 = getGh(2);
+        gh2.tempInt = 3.6;
+        gh2.tempExt = -1.5;
+        gh2.devices.heating.active = false;
+        gh2.devices.windows.open = true;
+        createIncidentIfNotExists({
+          severity: 'critical', type: 'Helada',
+          title: 'HELADA DETECTADA EN INVERNADERO 2',
+          cause: 'Zona: Sector A (Pimiento California). Temp. Interior: 3.6°C (Umbral: 4.0°C).',
+          ghId: 2, sector: 'Sector A',
+          recommendations: ['Cerrar Ventanas Cenitales', 'Activar Calefacción en Invernadero 2']
+        });
+        playAlarmSound('critical');
+        showToast('EMERGENCIA SIMULADA: Riesgo de helada en Invernadero 2 (3.6°C)', 'error');
+      } else if (type === 'bomba') {
+        const gh1 = getGh(1);
+        gh1.devices.pump.fault = true;
+        gh1.devices.pump.active = false;
+        gh1.devices.pump.status = 'AVERÍA';
+        createIncidentIfNotExists({
+          severity: 'critical', type: 'Avería bomba',
+          title: 'AVERÍA EN BOMBA DE RIEGO B1 — INVERNADERO 1',
+          cause: 'Fallo de arranque / Sin retorno de marcha en Bomba B1. Riego detenido.',
+          ghId: 1, sector: 'General',
+          recommendations: ['Revisar magnetotérmico del cuadro de bombeo', 'Verificar filtro previo y válvula de aspiración', 'Notificar al técnico de mantenimiento']
+        });
+        playAlarmSound('warning');
+        showToast('INCIDENCIA SIMULADA: Avería en Bomba B1 (Invernadero 1)', 'error');
+      } else if (type === 'sensor') {
+        const gh3 = getGh(3);
+        gh3.sectors.B.sensorFault = true;
+        gh3.sectors.B.lastValidSoil = '62% a las 11:20';
+        createIncidentIfNotExists({
+          severity: 'warning', type: 'Sensor sin datos',
+          title: 'Pérdida de comunicación con sensor de humedad del suelo',
+          cause: 'Invernadero 3 - Sector B sin lecturas válidas. Última lectura: 62% a las 11:20. Dato invalidado.',
+          ghId: 3, sector: 'Sector B',
+          recommendations: ['Revisar cableado y sonda en Sector B', 'Activar riego por horario fijo mientras se sustituye']
+        });
+        playAlarmSound('warning');
+        showToast('ALERTA SIMULADA: Sensor de humedad sin datos en Inv. 3 - Sector B', 'warning');
+      } else if (type === 'agua') {
+        state.waterCutActive = true;
+        state.greenhouses.forEach(g => {
+          g.devices.pump.active = false;
+          g.devices.pump.timerRemaining = 0;
+          g.sectors.A.valveOpen = false;
+          g.sectors.B.valveOpen = false;
+        });
+        createIncidentIfNotExists({
+          severity: 'critical', type: 'Corte de agua',
+          title: 'CORTE GENERAL DE SUMINISTRO DE AGUA',
+          cause: 'Sin presión en cabecera. Afecta a Invernadero 1, 2 y 3. Bombas bloqueadas por protección en vacío (RF-69).',
+          ghId: 1, sector: 'Todos los sectores',
+          recommendations: ['Verificar llave de paso general y nivel de balsa', 'Contactar con comunidad de regantes', 'Mantener bombas en paro hasta restablecer caudal']
+        });
+        playAlarmSound('critical');
+        showToast('EMERGENCIA SIMULADA: Corte general de agua. Bombas bloqueadas (RF-69).', 'error');
+      } else if (type === 'reset') {
+        state.waterCutActive = false;
+        state.greenhouses[0].tempInt = 23.4; state.greenhouses[0].devices.pump.fault = false; state.greenhouses[0].devices.pump.status = 'Operativa';
+        state.greenhouses[1].tempInt = 21.8; state.greenhouses[1].tempExt = 16.2;
+        state.greenhouses[2].sectors.B.sensorFault = false; state.greenhouses[2].sectors.B.soilHum = 68;
+        state.incidents.forEach(inc => {
+          if (inc.status !== 'Resuelta') {
+            inc.status = 'Resuelta';
+            inc.notes = 'Restablecido a condiciones normales desde simulador.';
+          }
+        });
+        addAuditLog('Sistema Global', 'Restablecer Simulador', 'Con fallos', 'Normal', 'OK');
+        showToast('Todos los invernaderos restablecidos a funcionamiento normal', 'success');
+      }
+      updateGlobalUI();
+      renderCurrentView();
+    }
+
+    function createIncidentIfNotExists(data) {
+      const exists = state.incidents.find(i => i.type === data.type && i.ghId === data.ghId && i.status !== 'Resuelta');
+      if (exists) return;
+      state.incidents.unshift({
+        id: 'INC-' + (104 + state.incidents.length),
+        severity: data.severity,
+        type: data.type,
+        title: data.title,
+        cause: data.cause,
+        ghId: data.ghId,
+        sector: data.sector,
+        timestamp: nowFormatted(),
+        duration: 'En curso',
+        status: 'Activa',
+        recommendations: data.recommendations,
+        notes: ''
+      });
+    }
+
+    // =========================================================================
+    // 5. CÁLCULO DE ESTADOS Y BANNER PERSISTENTE
+    // =========================================================================
+    function getGhStatus(gh) {
+      const activeIncs = state.incidents.filter(i => i.status !== 'Resuelta' && (i.ghId === gh.id || i.type === 'Corte de agua'));
+      if (activeIncs.some(i => i.severity === 'critical') || gh.devices.pump.fault || state.waterCutActive) {
+        return { level: 'critical', label: 'EMERGENCIA', bg: 'bg-red-600', text: 'text-red-700', border: 'border-red-500', lightBg: 'bg-red-50' };
+      }
+      if (activeIncs.length > 0 || gh.sectors.A.sensorFault || gh.sectors.B.sensorFault) {
+        return { level: 'warning', label: 'ALERTA', bg: 'bg-amber-600', text: 'text-amber-700', border: 'border-amber-500', lightBg: 'bg-amber-50' };
+      }
+      return { level: 'normal', label: 'OK / NORMAL', bg: 'bg-emerald-700', text: 'text-emerald-700', border: 'border-slate-200', lightBg: 'bg-emerald-50' };
+    }
+
+    function updateGlobalUI() {
+      const activeIncs = state.incidents.filter(i => i.status !== 'Resuelta');
+      const criticalInc = activeIncs.find(i => i.severity === 'critical');
+
+      // Badge global en barra superior
+      const badge = document.getElementById('global-status-badge');
+      if (criticalInc) {
+        badge.className = 'px-2.5 py-1 rounded-full text-xs font-extrabold flex items-center gap-1.5 bg-red-600 text-white animate-pulse';
+        badge.innerHTML = `<span class="w-2 h-2 rounded-full bg-white"></span><span>${i18n[state.settings.lang].statusAlert}</span>`;
+      } else if (activeIncs.length > 0) {
+        badge.className = 'px-2.5 py-1 rounded-full text-xs font-extrabold flex items-center gap-1.5 bg-amber-600 text-white';
+        badge.innerHTML = `<span class="w-2 h-2 rounded-full bg-white"></span><span>${activeIncs.length} AVISO(S)</span>`;
+      } else {
+        badge.className = 'px-2.5 py-1 rounded-full text-xs font-bold flex items-center gap-1.5 bg-emerald-700 text-white';
+        badge.innerHTML = `<span class="w-2 h-2 rounded-full bg-emerald-300"></span><span>${i18n[state.settings.lang].statusRunning}</span>`;
+      }
+
+      // Contador en botón Incidencias
+      const navCount = document.getElementById('nav-incident-count');
+      if (activeIncs.length > 0) {
+        navCount.textContent = activeIncs.length;
+        navCount.classList.remove('hidden');
+      } else {
+        navCount.classList.add('hidden');
+      }
+
+      // Banner persistente de emergencia
+      const banner = document.getElementById('emergency-banner');
+      if (criticalInc) {
+        banner.classList.remove('hidden');
+        document.getElementById('eb-title').textContent = criticalInc.title;
+        document.getElementById('eb-details').textContent = `${criticalInc.cause} · Emitida: ${criticalInc.timestamp}`;
+        document.getElementById('eb-rec').textContent = `Recomendaciones: ${criticalInc.recommendations.join(' | ')}`;
+        document.getElementById('eb-status-pill').textContent = criticalInc.status === 'Reconocida' ? 'RECONOCIDA (SILENCIADA)' : 'ACTIVA';
+        document.getElementById('eb-btn-attend').onclick = () => {
+          state.selectedGhId = criticalInc.ghId;
+          navigateTo('control');
+        };
+        document.getElementById('eb-btn-ack').onclick = () => acknowledgeIncident(criticalInc.id);
+      } else {
+        banner.classList.add('hidden');
+      }
+
+      // Resaltar pestaña activa
+      document.querySelectorAll('.nav-btn').forEach(btn => {
+        const isActive = btn.dataset.nav === state.currentView;
+        btn.className = `nav-btn px-3 py-2 rounded-lg text-xs font-semibold flex items-center gap-1.5 whitespace-nowrap transition ${isActive ? 'bg-emerald-700 text-white shadow' : 'text-slate-200 hover:bg-slate-800'}`;
+      });
+    }
+
+    // =========================================================================
+    // 6. NAVEGACIÓN PRINCIPAL
+    // =========================================================================
+    function navigateTo(view, ghId = null) {
+      if (ghId !== null) state.selectedGhId = Number(ghId);
+      state.currentView = view;
+      updateGlobalUI();
+      renderCurrentView();
+      window.scrollTo({ top: 0, behavior: 'smooth' });
+    }
+
+    function renderCurrentView() {
+      const container = document.getElementById('main-content');
+      if (activeTrendChart) { activeTrendChart.destroy(); activeTrendChart = null; }
+      if (activeHarvestChart) { activeHarvestChart.destroy(); activeHarvestChart = null; }
+
+      switch (state.currentView) {
+        case 'nexo': renderNexo(container); break;
+        case 'supervision': renderSupervision(container); break;
+        case 'control': renderControl(container); break;
+        case 'incidencias': renderIncidents(container); break;
+        case 'historico': renderHistory(container); break;
+        case 'cultivos': renderCrops(container); break;
+      }
+    }
+
+    function backToNexoBtn() {
+      return `
+        <button onclick="navigateTo('nexo')" class="touch-btn px-4 py-2 rounded-xl bg-white hover:bg-slate-100 border border-slate-300 text-slate-800 font-bold text-sm shadow-sm no-print">
+          <svg class="w-4 h-4" fill="none" stroke="currentColor" stroke-width="2.5" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" d="M10 19l-7-7m0 0l7-7m-7 7h18"/></svg>
+          <span>${i18n[state.settings.lang].backNexo}</span>
+        </button>
+      `;
+    }
+
+    // =========================================================================
+    // VISTA 1: CONTENEDOR PRINCIPAL — NEXO (CENTRO DE NAVEGACIÓN)
+    // =========================================================================
+    function renderNexo(container) {
+      const activeIncs = state.incidents.filter(i => i.status !== 'Resuelta');
+      container.innerHTML = `
+        <div class="mb-4 flex flex-wrap items-center justify-between gap-2">
+          <div>
+            <h1 class="text-xl md:text-2xl font-extrabold text-slate-900">Centro de Navegación (Nexo) — Supervisión General</h1>
+            <p class="text-sm text-slate-600">Estado en tiempo real de los 3 invernaderos y accesos directos de un clic.</p>
+          </div>
+          <div class="text-xs font-semibold text-slate-500 bg-white px-3 py-2 rounded-xl border border-slate-200">
+            Exterior Finca: <strong class="text-slate-900">${formatTemp(state.greenhouses[0].tempExt)}</strong> · Humedad Ext: <strong class="text-slate-900">${state.greenhouses[0].humExt}%</strong>
+          </div>
+        </div>
+
+        <!-- 3 Tarjetas Verticales de igual jerarquía -->
+        <div class="grid grid-cols-1 lg:grid-cols-3 gap-4 mb-5">
+          ${state.greenhouses.map(gh => {
+            const st = getGhStatus(gh);
+            const profA = getProfile(gh.sectors.A.profileId);
+            const profB = getProfile(gh.sectors.B.profileId);
+            const anySensorFault = gh.sectors.A.sensorFault || gh.sectors.B.sensorFault;
+            const avgSoil = Math.round((gh.sectors.A.soilHum + gh.sectors.B.soilHum) / 2);
+            const tempPct = Math.min(100, Math.max(0, ((gh.tempInt - 0) / 40) * 100));
+            const optStart = (profA.tOptMin / 40) * 100;
+            const optWidth = ((profA.tOptMax - profA.tOptMin) / 40) * 100;
+
+            return `
+              <div class="scada-card bg-white rounded-2xl border-2 ${st.border} shadow-sm flex flex-col overflow-hidden">
+                <!-- Cabecera -->
+                <div class="p-4 border-b border-slate-100 flex items-start justify-between gap-2 ${st.lightBg}">
+                  <div>
+                    <h2 class="text-lg font-extrabold text-slate-900">${gh.name}</h2>
+                    <div class="text-xs font-semibold text-slate-600 mt-0.5">Sec. A: ${profA.name} · Sec. B: ${profB.name}</div>
+                  </div>
+                  <span class="px-2.5 py-1 rounded-lg text-xs font-extrabold text-white ${st.bg} shrink-0">${st.label}</span>
+                </div>
+
+                <!-- Variable Principal: Temperatura Interior -->
+                <div class="p-4 flex-1 flex flex-col justify-between gap-4">
+                  <div>
+                    <div class="flex items-end justify-between">
+                      <div>
+                        <div class="text-xs font-bold uppercase tracking-wider text-slate-500">Temperatura Interior</div>
+                        <div class="text-4xl font-extrabold tracking-tight ${gh.tempInt <= profA.frost ? 'text-red-600' : 'text-slate-900'} mt-0.5">${formatTemp(gh.tempInt)}</div>
+                      </div>
+                      <div class="text-right text-xs text-slate-600">
+                        <div>Óptimo: <strong>${profA.tOptMin}–${profA.tOptMax}°C</strong></div>
+                        <div>Helada: <strong class="text-red-700">&lt; ${profA.frost}°C</strong></div>
+                      </div>
+                    </div>
+                    <!-- Barra visual frente a rango óptimo -->
+                    <div class="mt-2.5 relative h-3 bg-slate-200 rounded-full overflow-hidden">
+                      <div class="absolute top-0 bottom-0 bg-emerald-200" style="left:${optStart}%; width:${optWidth}%;"></div>
+                      <div class="absolute top-0 bottom-0 w-2 rounded-full ${gh.tempInt <= profA.frost ? 'bg-red-600' : 'bg-slate-900'}" style="left:calc(${tempPct}% - 4px);"></div>
+                    </div>
+                  </div>
+
+                  <!-- Resumen compacto de variables -->
+                  <div class="grid grid-cols-3 gap-2 text-center">
+                    <div class="p-2.5 rounded-xl bg-slate-50 border border-slate-200">
+                      <div class="text-[11px] font-bold text-slate-500">Hum. Amb.</div>
+                      <div class="text-base font-extrabold text-slate-900">${gh.humInt}%</div>
+                    </div>
+                    <div class="p-2.5 rounded-xl ${anySensorFault ? 'bg-amber-50 border-amber-400' : 'bg-slate-50 border-slate-200'} border">
+                      <div class="text-[11px] font-bold ${anySensorFault ? 'text-amber-800' : 'text-slate-500'}">Hum. Suelo</div>
+                      <div class="text-sm font-extrabold ${anySensorFault ? 'text-amber-700' : 'text-slate-900'}">${anySensorFault ? '⚠️ SIN DATOS' : avgSoil + '%'}</div>
+                    </div>
+                    <div class="p-2.5 rounded-xl bg-slate-50 border border-slate-200">
+                      <div class="text-[11px] font-bold text-slate-500">Radiación</div>
+                      <div class="text-base font-extrabold text-slate-900">${gh.rad} <span class="text-[10px] font-normal">W/m²</span></div>
+                    </div>
+                  </div>
+
+                  <!-- Indicadores de dispositivos -->
+                  <div class="grid grid-cols-2 gap-1.5 text-xs font-bold">
+                    <div class="px-2.5 py-1.5 rounded-lg flex items-center justify-between ${gh.devices.pump.fault || state.waterCutActive ? 'bg-red-100 text-red-800' : gh.devices.pump.active ? 'bg-emerald-100 text-emerald-800' : 'bg-slate-100 text-slate-700'}">
+                      <span>💧 Bomba</span><span>${state.waterCutActive ? 'BLOQ.' : gh.devices.pump.fault ? 'AVERÍA' : gh.devices.pump.active ? 'ON' : 'OFF'}</span>
+                    </div>
+                    <div class="px-2.5 py-1.5 rounded-lg flex items-center justify-between ${gh.devices.heating.active ? 'bg-amber-100 text-amber-900' : 'bg-slate-100 text-slate-700'}">
+                      <span>🔥 Calefac.</span><span>${gh.devices.heating.active ? 'ON' : 'OFF'}</span>
+                    </div>
+                    <div class="px-2.5 py-1.5 rounded-lg flex items-center justify-between ${gh.devices.windows.open ? 'bg-sky-100 text-sky-900' : 'bg-slate-100 text-slate-700'}">
+                      <span>🪟 Ventanas</span><span>${gh.devices.windows.open ? 'ABIERTAS' : 'CERRADAS'}</span>
+                    </div>
+                    <div class="px-2.5 py-1.5 rounded-lg flex items-center justify-between ${gh.devices.shades.deployed ? 'bg-indigo-100 text-indigo-900' : 'bg-slate-100 text-slate-700'}">
+                      <span>☂️ Mallas</span><span>${gh.devices.shades.deployed ? 'DESPL.' : 'RECOG.'}</span>
+                    </div>
+                  </div>
+
+                  <!-- Accesos directos 1 clic -->
+                  <div class="pt-2 border-t border-slate-100 grid grid-cols-2 gap-2">
+                    <button onclick="navigateTo('supervision', ${gh.id})" class="touch-btn px-3 py-2 rounded-xl bg-emerald-700 hover:bg-emerald-800 text-white font-bold text-xs shadow-sm">Supervisión</button>
+                    <button onclick="navigateTo('control', ${gh.id})" class="touch-btn px-3 py-2 rounded-xl bg-slate-900 hover:bg-slate-800 text-white font-bold text-xs shadow-sm">Control Manual</button>
+                    <div class="col-span-2 grid grid-cols-3 gap-1.5">
+                      <button onclick="navigateTo('incidencias', ${gh.id})" class="py-2 rounded-lg bg-slate-100 hover:bg-slate-200 text-slate-800 font-bold text-xs">Incidencias</button>
+                      <button onclick="navigateTo('historico', ${gh.id})" class="py-2 rounded-lg bg-slate-100 hover:bg-slate-200 text-slate-800 font-bold text-xs">Histórico</button>
+                      <button onclick="navigateTo('cultivos', ${gh.id})" class="py-2 rounded-lg bg-slate-100 hover:bg-slate-200 text-slate-800 font-bold text-xs">Cultivos</button>
+                    </div>
+                  </div>
+                </div>
+              </div>
+            `;
+          }).join('')}
+        </div>
+
+        <!-- Sección inferior: Resumen de Alertas Activas y Recomendaciones -->
+        <div class="scada-card bg-white rounded-2xl border border-slate-200 p-4 shadow-sm">
+          <div class="flex items-center justify-between mb-3">
+            <h3 class="text-base font-extrabold text-slate-900">Resumen de Alertas Activas y Recomendaciones</h3>
+            <button onclick="navigateTo('incidencias')" class="text-xs font-bold text-emerald-700 hover:underline">Ver todas las incidencias →</button>
+          </div>
+          ${activeIncs.length === 0 ? `
+            <div class="p-4 rounded-xl bg-emerald-50 border border-emerald-200 text-emerald-800 text-sm font-semibold flex items-center gap-2">
+              <span>✅</span> No hay alertas activas. Todos los invernaderos operan dentro de los parámetros agronómicos normales.
+            </div>
+          ` : `
+            <div class="space-y-2">
+              ${activeIncs.map(inc => `
+                <div class="p-3 rounded-xl border ${inc.severity === 'critical' ? 'bg-red-50 border-red-300' : 'bg-amber-50 border-amber-300'} flex flex-col md:flex-row md:items-center justify-between gap-3">
+                  <div>
+                    <div class="flex items-center gap-2">
+                      <span class="px-2 py-0.5 rounded text-[11px] font-extrabold text-white ${inc.severity === 'critical' ? 'bg-red-600' : 'bg-amber-600'}">${inc.type.toUpperCase()}</span>
+                      <span class="font-bold text-sm text-slate-900">${inc.title}</span>
+                      <span class="text-xs font-semibold text-slate-500">(${inc.status})</span>
+                    </div>
+                    <p class="text-xs text-slate-700 mt-1">${inc.cause}</p>
+                  </div>
+                  <div class="flex items-center gap-2 shrink-0">
+                    <button onclick="navigateTo('control', ${inc.ghId})" class="px-3 py-2 rounded-lg bg-slate-900 text-white text-xs font-bold">Ir a Control</button>
+                    <button onclick="navigateTo('incidencias', ${inc.ghId})" class="px-3 py-2 rounded-lg bg-white border border-slate-300 text-slate-800 text-xs font-bold">Gestionar</button>
+                  </div>
+                </div>
+              `).join('')}
+            </div>
+          `}
+        </div>
+      `;
+    }
+
+    // =========================================================================
+    // VISTA 2: SUPERVISIÓN DE INVERNADEROS
+    // =========================================================================
+    function renderSupervision(container) {
+      const gh = getGh(state.selectedGhId);
+      const sec = gh.sectors[state.selectedSectorId];
+      const prof = getProfile(sec.profileId);
+
+      const tempDev = gh.tempInt < prof.tOptMin || gh.tempInt > prof.tOptMax;
+      const soilDev = !sec.sensorFault && (sec.soilHum < prof.sMin || sec.soilHum > prof.sMax);
+
+      container.innerHTML = `
+        <div class="flex flex-wrap items-center justify-between gap-3 mb-4">
+          <div class="flex items-center gap-3">
+            ${backToNexoBtn()}
+            <div>
+              <h1 class="text-xl font-extrabold text-slate-900">Supervisión de Invernaderos</h1>
+              <div class="text-xs font-bold text-emerald-700">${gh.name} &gt; ${sec.name} — Cultivo actual: ${prof.name} (${sec.variety})</div>
+            </div>
+          </div>
+          <div class="flex flex-wrap items-center gap-2">
+            <select onchange="state.selectedGhId=Number(this.value); renderCurrentView();" class="px-3 py-2.5 rounded-xl bg-white border border-slate-300 font-bold text-sm">
+              ${state.greenhouses.map(g => `<option value="${g.id}" ${g.id === gh.id ? 'selected' : ''}>${g.name}</option>`).join('')}
+            </select>
+            <div class="flex bg-white rounded-xl border border-slate-300 p-1">
+              ${['A', 'B'].map(s => `
+                <button onclick="state.selectedSectorId='${s}'; renderCurrentView();" class="px-4 py-1.5 rounded-lg text-sm font-bold ${state.selectedSectorId === s ? 'bg-emerald-700 text-white' : 'text-slate-700 hover:bg-slate-100'}">Sector ${s}</button>
+              `).join('')}
+            </div>
+          </div>
+        </div>
+
+        <!-- Variables Ambientales en Tiempo Real -->
+        <div class="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-4 gap-4 mb-5">
+          <!-- Temperatura -->
+          <div class="scada-card bg-white p-4 rounded-2xl border-2 ${gh.tempInt <= prof.frost ? 'border-red-500 bg-red-50/40' : tempDev ? 'border-amber-400' : 'border-slate-200'}">
+            <div class="flex justify-between items-center text-xs font-bold text-slate-500 uppercase">
+              <span>Temperatura Interior</span>
+              <span class="px-2 py-0.5 rounded ${gh.tempInt <= prof.frost ? 'bg-red-600 text-white' : tempDev ? 'bg-amber-500 text-white' : 'bg-emerald-100 text-emerald-800'}">${gh.tempInt <= prof.frost ? 'HELADA' : tempDev ? 'DESVIACIÓN' : 'ÓPTIMA'}</span>
+            </div>
+            <div class="text-3xl font-extrabold text-slate-900 mt-2">${formatTemp(gh.tempInt)}</div>
+            <div class="text-xs text-slate-600 mt-1">Exterior: <strong>${formatTemp(gh.tempExt)}</strong> · Óptimo: ${prof.tOptMin}–${prof.tOptMax}°C</div>
+          </div>
+
+          <!-- Humedad Ambiental -->
+          <div class="scada-card bg-white p-4 rounded-2xl border border-slate-200">
+            <div class="flex justify-between items-center text-xs font-bold text-slate-500 uppercase">
+              <span>Humedad Ambiental</span>
+              <span class="px-2 py-0.5 rounded bg-emerald-100 text-emerald-800">NORMAL</span>
+            </div>
+            <div class="text-3xl font-extrabold text-slate-900 mt-2">${gh.humInt}%</div>
+            <div class="text-xs text-slate-600 mt-1">Exterior: <strong>${gh.humExt}%</strong> · Rango: 50–75%</div>
+          </div>
+
+          <!-- Humedad del Suelo (Con detección de Sensor Sin Datos RF-24/RNF-11) -->
+          <div class="scada-card bg-white p-4 rounded-2xl border-2 ${sec.sensorFault ? 'border-amber-500 bg-amber-50' : soilDev ? 'border-amber-400' : 'border-slate-200'}">
+            <div class="flex justify-between items-center text-xs font-bold text-slate-500 uppercase">
+              <span>Humedad Suelo (${sec.name})</span>
+              <span class="px-2 py-0.5 rounded ${sec.sensorFault ? 'bg-amber-600 text-white' : soilDev ? 'bg-amber-500 text-white' : 'bg-emerald-100 text-emerald-800'}">${sec.sensorFault ? 'SIN DATOS' : soilDev ? 'DESVIACIÓN' : 'ÓPTIMA'}</span>
+            </div>
+            ${sec.sensorFault ? `
+              <div class="text-lg font-extrabold text-amber-800 mt-2">⚠️ SIN DATOS</div>
+              <div class="text-xs font-semibold text-amber-900 mt-1">Última lectura válida: ${sec.lastValidSoil}</div>
+            ` : `
+              <div class="text-3xl font-extrabold text-slate-900 mt-2">${sec.soilHum}%</div>
+              <div class="text-xs text-slate-600 mt-1">Rango óptimo ${prof.name}: <strong>${prof.sMin}–${prof.sMax}%</strong></div>
+            `}
+          </div>
+
+          <!-- Radiación Solar -->
+          <div class="scada-card bg-white p-4 rounded-2xl border border-slate-200">
+            <div class="flex justify-between items-center text-xs font-bold text-slate-500 uppercase">
+              <span>Radiación Solar</span>
+              <span class="px-2 py-0.5 rounded ${gh.rad > prof.radMax ? 'bg-amber-500 text-white' : 'bg-emerald-100 text-emerald-800'}">${gh.rad > prof.radMax ? 'ALTA' : 'NORMAL'}</span>
+            </div>
+            <div class="text-3xl font-extrabold text-slate-900 mt-2">${gh.rad} <span class="text-base font-semibold text-slate-500">W/m²</span></div>
+            <div class="text-xs text-slate-600 mt-1">Umbral mallas: <strong>${prof.radMax} W/m²</strong></div>
+          </div>
+        </div>
+
+        <!-- Estado de Dispositivos + Recomendaciones -->
+        <div class="grid grid-cols-1 lg:grid-cols-2 gap-4">
+          <div class="scada-card bg-white p-5 rounded-2xl border border-slate-200">
+            <div class="flex items-center justify-between mb-3">
+              <h2 class="text-base font-extrabold text-slate-900">Estado de Dispositivos — ${gh.name}</h2>
+              <button onclick="navigateTo('control', ${gh.id})" class="touch-btn px-4 py-2 rounded-xl bg-slate-900 hover:bg-slate-800 text-white text-xs font-bold">Ir a Control Manual →</button>
+            </div>
+            <div class="space-y-2 text-sm">
+              <div class="flex justify-between items-center p-3 rounded-xl bg-slate-50 border border-slate-200">
+                <span class="font-bold">💧 Bomba de Riego Principal</span>
+                <span class="px-2.5 py-1 rounded-lg text-xs font-extrabold ${gh.devices.pump.fault || state.waterCutActive ? 'bg-red-600 text-white' : gh.devices.pump.active ? 'bg-emerald-700 text-white' : 'bg-slate-200 text-slate-800'}">${state.waterCutActive ? 'BLOQUEADA (CORTE AGUA)' : gh.devices.pump.fault ? 'AVERÍA' : gh.devices.pump.active ? 'ACTIVA' : 'OPERATIVA (PARADA)'}</span>
+              </div>
+              <div class="flex justify-between items-center p-3 rounded-xl bg-slate-50 border border-slate-200">
+                <span class="font-bold">🚰 Electroválvula ${sec.name}</span>
+                <span class="px-2.5 py-1 rounded-lg text-xs font-extrabold ${sec.valveOpen ? 'bg-emerald-700 text-white' : 'bg-slate-200 text-slate-800'}">${sec.valveOpen ? 'ABIERTA' : 'CERRADA'}</span>
+              </div>
+              <div class="flex justify-between items-center p-3 rounded-xl bg-slate-50 border border-slate-200">
+                <span class="font-bold">🔥 Calefacción</span>
+                <span class="px-2.5 py-1 rounded-lg text-xs font-extrabold ${gh.devices.heating.active ? 'bg-amber-600 text-white' : 'bg-slate-200 text-slate-800'}">${gh.devices.heating.active ? 'ENCENDIDA' : 'APAGADA'}</span>
+              </div>
+              <div class="flex justify-between items-center p-3 rounded-xl bg-slate-50 border border-slate-200">
+                <span class="font-bold">🪟 Ventanas Cenitales</span>
+                <span class="px-2.5 py-1 rounded-lg text-xs font-extrabold ${gh.devices.windows.open ? 'bg-sky-700 text-white' : 'bg-slate-200 text-slate-800'}">${gh.devices.windows.open ? 'ABIERTAS' : 'CERRADAS'}</span>
+              </div>
+              <div class="flex justify-between items-center p-3 rounded-xl bg-slate-50 border border-slate-200">
+                <span class="font-bold">☂️ Mallas de Sombreo</span>
+                <span class="px-2.5 py-1 rounded-lg text-xs font-extrabold ${gh.devices.shades.deployed ? 'bg-indigo-700 text-white' : 'bg-slate-200 text-slate-800'}">${gh.devices.shades.deployed ? 'DESPLEGADAS' : 'RECOGIDAS'}</span>
+              </div>
+            </div>
+          </div>
+
+          <!-- Caja de Recomendaciones -->
+          <div class="scada-card bg-white p-5 rounded-2xl border border-slate-200 flex flex-col justify-between">
+            <div>
+              <h2 class="text-base font-extrabold text-slate-900 mb-3">Recomendaciones de Actuación (RF-51 / RF-52)</h2>
+              ${gh.tempInt <= prof.frost ? `
+                <div class="p-4 rounded-xl bg-red-50 border border-red-300 text-sm">
+                  <div class="font-extrabold text-red-800 mb-1">❄️ Riesgo de Helada Detectado (${formatTemp(gh.tempInt)})</div>
+                  <p class="text-red-900 text-xs mb-3">Se recomienda cerrar las ventanas cenitales y activar la calefacción de inmediato para proteger el ${prof.name}.</p>
+                  <div class="flex flex-wrap gap-2">
+                    <button onclick="requestActuatorChange(${gh.id}, 'heating', true)" class="touch-btn px-4 py-2 rounded-xl bg-red-700 hover:bg-red-800 text-white text-xs font-bold">Aceptar: Activar Calefacción</button>
+                    <button onclick="showToast('Recomendación descartada por el usuario', 'info')" class="touch-btn px-4 py-2 rounded-xl bg-white border border-slate-300 text-slate-700 text-xs font-bold">Descartar</button>
+                  </div>
+                </div>
+              ` : sec.sensorFault ? `
+                <div class="p-4 rounded-xl bg-amber-50 border border-amber-300 text-sm">
+                  <div class="font-extrabold text-amber-900 mb-1">📡 Sensor de Humedad Sin Datos</div>
+                  <p class="text-amber-900 text-xs mb-3">No se reciben lecturas válidas del ${sec.name}. Revise el cableado o consulte el historial de desconexiones.</p>
+                  <button onclick="navigateTo('incidencias', ${gh.id})" class="touch-btn px-4 py-2 rounded-xl bg-amber-600 text-white text-xs font-bold">Ver Incidencia e Historial</button>
+                </div>
+              ` : `
+                <div class="p-4 rounded-xl bg-emerald-50 border border-emerald-200 text-emerald-900 text-sm font-semibold">
+                  ✅ Las condiciones ambientales actuales se ajustan al perfil de <strong>${prof.name}</strong>. No se requieren actuaciones manuales.
+                </div>
+              `}
+            </div>
+            <div class="mt-4 pt-3 border-t border-slate-100 text-xs text-slate-500">
+              Actualización automática cada 4 segundos (RNF-16). Sin recarga manual necesaria.
+            </div>
+          </div>
+        </div>
+      `;
+    }
+
+    // =========================================================================
+    // VISTA 3: CONTROL MANUAL DE DISPOSITIVOS
+    // =========================================================================
+    function renderControl(container) {
+      const gh = getGh(state.selectedGhId);
+      const sec = gh.sectors[state.selectedSectorId];
+      const canOperate = state.currentUser.canControl || state.tempAuthElena;
+      const pumpLocked = state.waterCutActive || gh.devices.pump.fault;
+
+      container.innerHTML = `
+        <div class="flex flex-wrap items-center justify-between gap-3 mb-4">
+          <div class="flex items-center gap-3">
+            ${backToNexoBtn()}
+            <div>
+              <h1 class="text-xl font-extrabold text-slate-900">Control Manual de Dispositivos</h1>
+              <div class="text-xs font-bold text-emerald-700">${gh.name} &gt; ${sec.name} — Operador: ${state.currentUser.name} (${state.currentUser.role})</div>
+            </div>
+          </div>
+          <div class="flex flex-wrap items-center gap-2">
+            <select onchange="state.selectedGhId=Number(this.value); renderCurrentView();" class="px-3 py-2.5 rounded-xl bg-white border border-slate-300 font-bold text-sm">
+              ${state.greenhouses.map(g => `<option value="${g.id}" ${g.id === gh.id ? 'selected' : ''}>${g.name}</option>`).join('')}
+            </select>
+            <div class="flex bg-white rounded-xl border border-slate-300 p-1">
+              ${['A', 'B'].map(s => `
+                <button onclick="state.selectedSectorId='${s}'; renderCurrentView();" class="px-4 py-1.5 rounded-lg text-sm font-bold ${state.selectedSectorId === s ? 'bg-emerald-700 text-white' : 'text-slate-700 hover:bg-slate-100'}">Sector ${s}</button>
+              `).join('')}
+            </div>
+          </div>
+        </div>
+
+        ${!canOperate ? `
+          <div class="mb-4 p-4 rounded-2xl bg-amber-50 border-2 border-amber-400 flex flex-col sm:flex-row items-start sm:items-center justify-between gap-3">
+            <div class="text-sm text-amber-950">
+              <div class="font-extrabold">🔒 Permisos de Control Manual Restringidos</div>
+              <p class="text-xs mt-0.5">El perfil <strong>${state.currentUser.name} (${state.currentUser.role})</strong> tiene modo solo lectura en actuadores. Cambie al perfil de Agricultor o active una autorización temporal.</p>
+            </div>
+            <div class="flex gap-2 shrink-0">
+              <button onclick="switchUser(1)" class="touch-btn px-4 py-2 rounded-xl bg-emerald-700 text-white text-xs font-bold">Cambiar a Antonio</button>
+              <button onclick="state.tempAuthElena=true; addAuditLog('Seguridad', 'Autorización Temporal', 'Solo lectura', 'Control habilitado', 'Autorizado'); renderCurrentView(); showToast('Autorización temporal concedida para Elena', 'success');" class="touch-btn px-4 py-2 rounded-xl bg-amber-600 text-white text-xs font-bold">Activar Autorización</button>
+            </div>
+          </div>
+        ` : ''}
+
+        <!-- 4 Tarjetas grandes de actuadores -->
+        <div class="grid grid-cols-1 md:grid-cols-2 gap-4">
+          <!-- 1. RIEGO (Bomba + Válvula + Temporizador RF-70 + Enclavamiento RF-69) -->
+          <div class="scada-card bg-white p-5 rounded-2xl border-2 ${pumpLocked ? 'border-red-400 bg-red-50/30' : 'border-slate-200'}">
+            <div class="flex items-start justify-between mb-3">
+              <div>
+                <h2 class="text-lg font-extrabold text-slate-900">💧 Riego (${gh.name} - ${sec.name})</h2>
+                <p class="text-xs text-slate-500">Acciona Bomba Principal y Electroválvula del ${sec.name}</p>
+              </div>
+              <span class="px-3 py-1 rounded-lg text-xs font-extrabold ${pumpLocked ? 'bg-red-600 text-white' : gh.devices.pump.active ? 'bg-emerald-700 text-white' : 'bg-slate-200 text-slate-800'}">
+                ${state.waterCutActive ? 'BLOQUEADO' : gh.devices.pump.fault ? 'AVERÍA' : gh.devices.pump.active ? 'REGANDO' : 'APAGADO'}
+              </span>
+            </div>
+
+            ${pumpLocked ? `
+              <div class="p-3 rounded-xl bg-red-100 border border-red-300 text-red-900 text-xs font-bold mb-4">
+                ⛔ Enclavamiento Lógico de Seguridad (RF-69): ${state.waterCutActive ? 'Corte de suministro de agua detectado. Arranque de bombas bloqueado para evitar daños por trabajo en vacío.' : 'Bomba B1 en estado de AVERÍA. Repare la avería antes de activar el riego.'}
+              </div>
+            ` : `
+              <div class="mb-4 p-3 rounded-xl bg-slate-50 border border-slate-200">
+                <label class="block text-xs font-bold text-slate-700 mb-1.5">⏱️ Temporizador de Seguridad (RF-70) — Evita encharcamientos</label>
+                <div class="flex items-center gap-2">
+                  <select id="irrigation-timer" class="flex-1 px-3 py-2 rounded-lg border border-slate-300 text-sm font-bold bg-white">
+                    <option value="5">5 minutos</option>
+                    <option value="10">10 minutos</option>
+                    <option value="15" selected>15 minutos (Recomendado)</option>
+                    <option value="30">30 minutos</option>
+                  </select>
+                  ${gh.devices.pump.active && gh.devices.pump.timerRemaining > 0 ? `<span class="px-3 py-2 rounded-lg bg-emerald-100 text-emerald-900 text-xs font-extrabold tabular-nums">Restan: ${Math.floor(gh.devices.pump.timerRemaining/60)}m ${gh.devices.pump.timerRemaining%60}s</span>` : ''}
+                </div>
+              </div>
+            `}
+
+            <div class="grid grid-cols-2 gap-3">
+              <button ${!canOperate || pumpLocked || gh.devices.pump.active ? 'disabled' : ''} onclick="requestActuatorChange(${gh.id}, 'pump', true)" class="touch-btn rounded-xl bg-emerald-700 hover:bg-emerald-800 text-white font-extrabold text-sm disabled:opacity-40 disabled:cursor-not-allowed">
+                Activar Riego
+              </button>
+              <button ${!canOperate || !gh.devices.pump.active ? 'disabled' : ''} onclick="requestActuatorChange(${gh.id}, 'pump', false)" class="touch-btn rounded-xl bg-slate-800 hover:bg-slate-900 text-white font-extrabold text-sm disabled:opacity-40 disabled:cursor-not-allowed">
+                Detener Riego
+              </button>
+            </div>
+          </div>
+
+          <!-- 2. CALEFACCIÓN (Con aviso de estado de ventanas cenitales RF-29) -->
+          <div class="scada-card bg-white p-5 rounded-2xl border border-slate-200">
+            <div class="flex items-start justify-between mb-3">
+              <div>
+                <h2 class="text-lg font-extrabold text-slate-900">🔥 Calefacción (${gh.name})</h2>
+                <p class="text-xs text-slate-500">Temp. Actual: <strong>${formatTemp(gh.tempInt)}</strong></p>
+              </div>
+              <span class="px-3 py-1 rounded-lg text-xs font-extrabold ${gh.devices.heating.active ? 'bg-amber-600 text-white' : 'bg-slate-200 text-slate-800'}">
+                ${gh.devices.heating.active ? 'ENCENDIDA' : 'APAGADA'}
+              </span>
+            </div>
+
+            <div class="mb-4 p-3 rounded-xl ${gh.devices.windows.open ? 'bg-amber-50 border-amber-300 text-amber-900' : 'bg-slate-50 border-slate-200 text-slate-700'} border text-xs font-bold flex items-center justify-between gap-2">
+              <span>🪟 Estado Ventanas Cenitales: <strong>${gh.devices.windows.open ? 'ABIERTAS (Pérdida de calor)' : 'CERRADAS (Correcto)'}</strong></span>
+              ${gh.devices.windows.open && canOperate ? `<button onclick="requestActuatorChange(${gh.id}, 'windows', false)" class="px-2.5 py-1.5 rounded-lg bg-amber-600 text-white font-bold shrink-0">Cerrar Ventanas</button>` : ''}
+            </div>
+
+            <div class="grid grid-cols-2 gap-3">
+              <button ${!canOperate || gh.devices.heating.active ? 'disabled' : ''} onclick="requestActuatorChange(${gh.id}, 'heating', true)" class="touch-btn rounded-xl bg-amber-600 hover:bg-amber-700 text-white font-extrabold text-sm disabled:opacity-40 disabled:cursor-not-allowed">
+                Encender Calefacción
+              </button>
+              <button ${!canOperate || !gh.devices.heating.active ? 'disabled' : ''} onclick="requestActuatorChange(${gh.id}, 'heating', false)" class="touch-btn rounded-xl bg-slate-800 hover:bg-slate-900 text-white font-extrabold text-sm disabled:opacity-40 disabled:cursor-not-allowed">
+                Apagar Calefacción
+              </button>
+            </div>
+          </div>
+
+          <!-- 3. VENTANAS CENITALES -->
+          <div class="scada-card bg-white p-5 rounded-2xl border border-slate-200">
+            <div class="flex items-start justify-between mb-4">
+              <div>
+                <h2 class="text-lg font-extrabold text-slate-900">🪟 Ventanas Cenitales</h2>
+                <p class="text-xs text-slate-500">Ventilación natural del ${gh.name}</p>
+              </div>
+              <span class="px-3 py-1 rounded-lg text-xs font-extrabold ${gh.devices.windows.open ? 'bg-sky-700 text-white' : 'bg-slate-200 text-slate-800'}">
+                ${gh.devices.windows.open ? 'ABIERTAS' : 'CERRADAS'}
+              </span>
+            </div>
+            <div class="grid grid-cols-2 gap-3">
+              <button ${!canOperate || gh.devices.windows.open ? 'disabled' : ''} onclick="requestActuatorChange(${gh.id}, 'windows', true)" class="touch-btn rounded-xl bg-sky-700 hover:bg-sky-800 text-white font-extrabold text-sm disabled:opacity-40 disabled:cursor-not-allowed">
+                Abrir Ventanas
+              </button>
+              <button ${!canOperate || !gh.devices.windows.open ? 'disabled' : ''} onclick="requestActuatorChange(${gh.id}, 'windows', false)" class="touch-btn rounded-xl bg-slate-800 hover:bg-slate-900 text-white font-extrabold text-sm disabled:opacity-40 disabled:cursor-not-allowed">
+                Cerrar Ventanas
+              </button>
+            </div>
+          </div>
+
+          <!-- 4. MALLAS DE SOMBREO -->
+          <div class="scada-card bg-white p-5 rounded-2xl border border-slate-200">
+            <div class="flex items-start justify-between mb-4">
+              <div>
+                <h2 class="text-lg font-extrabold text-slate-900">☂️ Mallas de Sombreo</h2>
+                <p class="text-xs text-slate-500">Radiación actual: <strong>${gh.rad} W/m²</strong></p>
+              </div>
+              <span class="px-3 py-1 rounded-lg text-xs font-extrabold ${gh.devices.shades.deployed ? 'bg-indigo-700 text-white' : 'bg-slate-200 text-slate-800'}">
+                ${gh.devices.shades.deployed ? 'DESPLEGADAS' : 'RECOGIDAS'}
+              </span>
+            </div>
+            <div class="grid grid-cols-2 gap-3">
+              <button ${!canOperate || gh.devices.shades.deployed ? 'disabled' : ''} onclick="requestActuatorChange(${gh.id}, 'shades', true)" class="touch-btn rounded-xl bg-indigo-700 hover:bg-indigo-800 text-white font-extrabold text-sm disabled:opacity-40 disabled:cursor-not-allowed">
+                Desplegar Mallas
+              </button>
+              <button ${!canOperate || !gh.devices.shades.deployed ? 'disabled' : ''} onclick="requestActuatorChange(${gh.id}, 'shades', false)" class="touch-btn rounded-xl bg-slate-800 hover:bg-slate-900 text-white font-extrabold text-sm disabled:opacity-40 disabled:cursor-not-allowed">
+                Recoger Mallas
+              </button>
+            </div>
+          </div>
+        </div>
+      `;
+    }
+
+    // Confirmación obligatoria + Feedback en 2 fases (RF-19 / RF-20)
+    function requestActuatorChange(ghId, device, targetState) {
+      const gh = getGh(ghId);
+      const sec = gh.sectors[state.selectedSectorId];
+      const labels = {
+        pump: { name: `Riego (Bomba + Válvula ${sec.name})`, on: 'ACTIVAR RIEGO', off: 'DETENER RIEGO' },
+        heating: { name: 'Calefacción', on: 'ENCENDER CALEFACCIÓN', off: 'APAGAR CALEFACCIÓN' },
+        windows: { name: 'Ventanas Cenitales', on: 'ABRIR VENTANAS', off: 'CERRAR VENTANAS' },
+        shades: { name: 'Mallas de Sombreo', on: 'DESPLEGAR MALLAS', off: 'RECOGER MALLAS' }
+      };
+      const actionLabel = targetState ? labels[device].on : labels[device].off;
+
+      document.getElementById('mc-title').textContent = `Confirmar: ${actionLabel}`;
+      document.getElementById('mc-body').innerHTML = `
+        <p>Va a ejecutar una operación manual sobre un actuador de campo:</p>
+        <div class="p-3 rounded-xl bg-slate-100 border border-slate-200 font-semibold text-xs space-y-1">
+          <div>📍 Ubicación: <strong>${gh.name} ${device === 'pump' ? '> ' + sec.name : '(General)'}</strong></div>
+          <div>⚙️ Dispositivo: <strong>${labels[device].name}</strong></div>
+          <div>🔄 Cambio solicitado: <strong class="text-emerald-700">${actionLabel}</strong></div>
+        </div>
+      `;
+
+      const warnBox = document.getElementById('mc-warning');
+      const extraBtn = document.getElementById('mc-btn-extra');
+      if (device === 'heating' && targetState === true && gh.devices.windows.open) {
+        warnBox.classList.remove('hidden');
+        warnBox.textContent = '⚠️ ADVERTENCIA: Las Ventanas Cenitales están ABIERTAS. Encender la calefacción con ventanas abiertas provoca pérdida masiva de calor.';
+        extraBtn.classList.remove('hidden');
+        extraBtn.textContent = 'Cerrar Ventanas y Encender';
+        extraBtn.onclick = () => {
+          closeModal('modal-confirm');
+          executeActuatorOrder(ghId, 'windows', false, () => executeActuatorOrder(ghId, 'heating', true));
+        };
+      } else {
+        warnBox.classList.add('hidden');
+        extraBtn.classList.add('hidden');
+      }
+
+      document.getElementById('mc-btn-ok').onclick = () => {
+        closeModal('modal-confirm');
+        executeActuatorOrder(ghId, device, targetState);
+      };
+      openModal('modal-confirm');
+    }
+
+    function executeActuatorOrder(ghId, device, targetState, callback = null) {
+      const gh = getGh(ghId);
+      const sec = gh.sectors[state.selectedSectorId];
+      showToast(`⏳ Orden enviada al controlador (${gh.name})...`, 'info');
+
+      setTimeout(() => {
+        let oldVal = '', newVal = '', actName = '';
+        if (device === 'pump') {
+          oldVal = gh.devices.pump.active ? 'Activo' : 'Parado';
+          newVal = targetState ? 'Activo' : 'Parado';
+          actName = 'Control Manual Riego';
+          gh.devices.pump.active = targetState;
+          sec.valveOpen = targetState;
+          if (targetState) {
+            const mins = Number(document.getElementById('irrigation-timer')?.value || 15);
+            gh.devices.pump.timerRemaining = mins * 60;
+          } else {
+            gh.devices.pump.timerRemaining = 0;
+          }
+        } else if (device === 'heating') {
+          oldVal = gh.devices.heating.active ? 'Encendida' : 'Apagada';
+          newVal = targetState ? 'Encendida' : 'Apagada';
+          actName = 'Control Manual Calefacción';
+          gh.devices.heating.active = targetState;
+        } else if (device === 'windows') {
+          oldVal = gh.devices.windows.open ? 'Abiertas' : 'Cerradas';
+          newVal = targetState ? 'Abiertas' : 'Cerradas';
+          actName = 'Control Manual Ventanas';
+          gh.devices.windows.open = targetState;
+        } else if (device === 'shades') {
+          oldVal = gh.devices.shades.deployed ? 'Desplegadas' : 'Recogidas';
+          newVal = targetState ? 'Desplegadas' : 'Recogidas';
+          actName = 'Control Manual Mallas';
+          gh.devices.shades.deployed = targetState;
+        }
+
+        addAuditLog(`${gh.name} ${device === 'pump' ? '> ' + sec.name : ''}`, actName, oldVal, newVal, 'Confirmado por actuador');
+        showToast(`✅ Estado confirmado por actuador: ${actName} -> ${newVal.toUpperCase()}`, 'success');
+        updateGlobalUI();
+        renderCurrentView();
+        if (callback) callback();
+      }, 1200);
+    }
+
+    // =========================================================================
+    // VISTA 4: GESTIÓN DE INCIDENCIAS Y ALARMAS
+    // =========================================================================
+    function renderIncidents(container) {
+      const activeIncs = state.incidents.filter(i => i.status !== 'Resuelta');
+      const filteredHist = state.incidents.filter(i => {
+        if (state.filters.incGh !== 'all' && String(i.ghId) !== state.filters.incGh) return false;
+        if (state.filters.incType !== 'all' && i.type !== state.filters.incType) return false;
+        if (state.filters.incStatus !== 'all' && i.status !== state.filters.incStatus) return false;
+        if (state.filters.incSearch && !`${i.title} ${i.cause} ${i.type}`.toLowerCase().includes(state.filters.incSearch.toLowerCase())) return false;
+        return true;
+      });
+
+      container.innerHTML = `
+        <div class="flex flex-wrap items-center justify-between gap-3 mb-4">
+          <div class="flex items-center gap-3">
+            ${backToNexoBtn()}
+            <div>
+              <h1 class="text-xl font-extrabold text-slate-900">Gestión de Incidencias y Alarmas</h1>
+              <p class="text-xs text-slate-600">Normativa ISA-18.2: distinción entre reconocimiento (silencio) y resolución física.</p>
+            </div>
+          </div>
+          <div class="flex bg-white rounded-xl border border-slate-300 p-1">
+            <button onclick="state.incidentTab='active'; renderCurrentView();" class="px-4 py-2 rounded-lg text-xs font-bold ${state.incidentTab === 'active' ? 'bg-red-600 text-white' : 'text-slate-700'}">Incidencias Activas (${activeIncs.length})</button>
+            <button onclick="state.incidentTab='history'; renderCurrentView();" class="px-4 py-2 rounded-lg text-xs font-bold ${state.incidentTab === 'history' ? 'bg-slate-900 text-white' : 'text-slate-700'}">Historial Completo (${state.incidents.length})</button>
+          </div>
+        </div>
+
+        ${state.incidentTab === 'active' ? `
+          ${activeIncs.length === 0 ? `
+            <div class="scada-card bg-white p-8 rounded-2xl border border-slate-200 text-center">
+              <div class="text-4xl mb-2">✅</div>
+              <div class="text-lg font-extrabold text-emerald-800">Sin Incidencias Activas</div>
+              <p class="text-sm text-slate-600 mt-1">Puede usar el botón "Simulador de Fallos" en la barra superior para probar escenarios de helada, avería de bomba, sensor sin datos o corte de agua.</p>
+            </div>
+          ` : `
+            <div class="space-y-4">
+              ${activeIncs.map(inc => `
+                <div class="scada-card bg-white rounded-2xl border-2 ${inc.severity === 'critical' ? 'border-red-500' : 'border-amber-500'} p-5 shadow-sm">
+                  <div class="flex flex-wrap items-start justify-between gap-2 mb-3">
+                    <div>
+                      <div class="flex flex-wrap items-center gap-2">
+                        <span class="px-2.5 py-0.5 rounded-lg text-xs font-extrabold text-white ${inc.severity === 'critical' ? 'bg-red-600' : 'bg-amber-600'}">${inc.severity === 'critical' ? 'CRÍTICA' : 'ADVERTENCIA'}</span>
+                        <span class="px-2.5 py-0.5 rounded-lg text-xs font-bold bg-slate-100 text-slate-800">${inc.type}</span>
+                        <span class="px-2.5 py-0.5 rounded-lg text-xs font-bold ${inc.status === 'Reconocida' ? 'bg-sky-100 text-sky-900' : 'bg-red-100 text-red-900'}">${inc.status}</span>
+                        <span class="text-xs text-slate-500 font-semibold">${inc.id} · ${inc.timestamp}</span>
+                      </div>
+                      <h2 class="text-lg font-extrabold text-slate-900 mt-1.5">${inc.title}</h2>
+                      <p class="text-sm text-slate-700 mt-0.5">${inc.cause}</p>
+                    </div>
+                  </div>
+
+                  <div class="p-3.5 rounded-xl bg-slate-50 border border-slate-200 mb-4">
+                    <div class="text-xs font-extrabold uppercase text-slate-600 mb-1.5">Recomendaciones de Actuación:</div>
+                    <ul class="list-disc list-inside text-sm text-slate-800 space-y-1">
+                      ${inc.recommendations.map(r => `<li>${r}</li>`).join('')}
+                    </ul>
+                  </div>
+
+                  <div class="flex flex-wrap items-center justify-between gap-3 pt-3 border-t border-slate-100">
+                    <div class="flex flex-wrap gap-2">
+                      ${inc.status === 'Activa' ? `<button onclick="acknowledgeIncident('${inc.id}')" class="touch-btn px-4 py-2 rounded-xl bg-slate-800 hover:bg-slate-900 text-white text-xs font-bold">🔕 Reconocer (Silenciar)</button>` : ''}
+                      <button onclick="navigateTo('control', ${inc.ghId})" class="touch-btn px-4 py-2 rounded-xl bg-amber-600 hover:bg-amber-700 text-white text-xs font-bold">Ir a Control Manual</button>
+                      ${inc.type === 'Avería bomba' ? `<button onclick="showToast('Aviso enviado al técnico de mantenimiento', 'info'); addAuditLog('Invernadero ${inc.ghId}', 'Notificar Técnico', 'Avería Bomba', 'Aviso enviado', 'OK');" class="touch-btn px-4 py-2 rounded-xl bg-sky-700 text-white text-xs font-bold">📞 Notificar Técnico</button>` : ''}
+                    </div>
+                    <div class="flex items-center gap-2 w-full md:w-auto">
+                      <input type="text" id="note-${inc.id}" placeholder="Observaciones de resolución..." class="flex-1 md:w-64 px-3 py-2.5 rounded-xl border border-slate-300 text-xs" />
+                      <button onclick="resolveIncident('${inc.id}')" class="touch-btn px-4 py-2 rounded-xl bg-emerald-700 hover:bg-emerald-800 text-white text-xs font-bold shrink-0">✅ Marcar Resuelta</button>
+                    </div>
+                  </div>
+                </div>
+              `).join('')}
+            </div>
+          `}
+        ` : `
+          <!-- Historial con filtros y exportación CSV/PDF -->
+          <div class="scada-card bg-white p-4 rounded-2xl border border-slate-200">
+            <div class="flex flex-wrap items-center justify-between gap-2 mb-4 no-print">
+              <div class="flex flex-wrap gap-2">
+                <select onchange="state.filters.incGh=this.value; renderCurrentView();" class="px-3 py-2 rounded-xl border border-slate-300 text-xs font-bold">
+                  <option value="all">Todos los invernaderos</option>
+                  <option value="1" ${state.filters.incGh==='1'?'selected':''}>Invernadero 1</option>
+                  <option value="2" ${state.filters.incGh==='2'?'selected':''}>Invernadero 2</option>
+                  <option value="3" ${state.filters.incGh==='3'?'selected':''}>Invernadero 3</option>
+                </select>
+                <select onchange="state.filters.incType=this.value; renderCurrentView();" class="px-3 py-2 rounded-xl border border-slate-300 text-xs font-bold">
+                  <option value="all">Todos los tipos</option>
+                  <option value="Helada" ${state.filters.incType==='Helada'?'selected':''}>Helada</option>
+                  <option value="Avería bomba" ${state.filters.incType==='Avería bomba'?'selected':''}>Avería bomba</option>
+                  <option value="Sensor sin datos" ${state.filters.incType==='Sensor sin datos'?'selected':''}>Sensor sin datos</option>
+                  <option value="Corte de agua" ${state.filters.incType==='Corte de agua'?'selected':''}>Corte de agua</option>
+                  <option value="Temperatura alta" ${state.filters.incType==='Temperatura alta'?'selected':''}>Temperatura alta</option>
+                </select>
+                <input type="text" value="${state.filters.incSearch}" oninput="state.filters.incSearch=this.value; renderCurrentView();" placeholder="Buscar descripción..." class="px-3 py-2 rounded-xl border border-slate-300 text-xs" />
+              </div>
+              <div class="flex gap-2">
+                <button onclick="exportIncidentsCSV()" class="px-3 py-2 rounded-xl bg-emerald-700 hover:bg-emerald-800 text-white text-xs font-bold">📥 Exportar CSV</button>
+                <button onclick="window.print()" class="px-3 py-2 rounded-xl bg-slate-800 hover:bg-slate-900 text-white text-xs font-bold">🖨️ Informe PDF</button>
+              </div>
+            </div>
+            <div class="overflow-x-auto">
+              <table class="w-full text-left text-xs">
+                <thead class="bg-slate-100 text-slate-600 uppercase font-bold">
+                  <tr>
+                    <th class="p-3 rounded-l-lg">ID / Fecha</th>
+                    <th class="p-3">Ubicación</th>
+                    <th class="p-3">Tipo</th>
+                    <th class="p-3">Descripción y Observaciones</th>
+                    <th class="p-3 rounded-r-lg">Estado</th>
+                  </tr>
+                </thead>
+                <tbody class="divide-y divide-slate-100">
+                  ${filteredHist.map(i => `
+                    <tr class="hover:bg-slate-50">
+                      <td class="p-3 font-semibold whitespace-nowrap">${i.id}<br><span class="text-slate-400 font-normal">${i.timestamp}</span></td>
+                      <td class="p-3 font-bold">Inv. ${i.ghId} · ${i.sector}</td>
+                      <td class="p-3"><span class="px-2 py-0.5 rounded font-bold ${i.severity==='critical'?'bg-red-100 text-red-800':'bg-amber-100 text-amber-800'}">${i.type}</span></td>
+                      <td class="p-3"><div class="font-bold text-slate-900">${i.title}</div><div class="text-slate-600">${i.cause}</div>${i.notes ? `<div class="text-emerald-700 italic mt-0.5">Nota: ${i.notes}</div>` : ''}</td>
+                      <td class="p-3"><span class="px-2 py-1 rounded-lg font-bold ${i.status==='Resuelta'?'bg-emerald-100 text-emerald-800':i.status==='Reconocida'?'bg-sky-100 text-sky-800':'bg-red-100 text-red-800'}">${i.status}</span></td>
+                    </tr>
+                  `).join('')}
+                </tbody>
+              </table>
+            </div>
+          </div>
+        `}
+      `;
+    }
+
+    function acknowledgeIncident(id) {
+      const inc = state.incidents.find(i => i.id === id);
+      if (!inc) return;
+      inc.status = 'Reconocida';
+      addAuditLog(`Invernadero ${inc.ghId}`, 'Reconocer Alarma', 'Activa', 'Reconocida (Silenciada)', 'OK');
+      showToast(`Alarma ${id} reconocida y silenciada. El indicador visual permanece activo hasta su resolución física.`, 'info');
+      updateGlobalUI();
+      renderCurrentView();
+    }
+
+    function resolveIncident(id) {
+      const inc = state.incidents.find(i => i.id === id);
+      if (!inc) return;
+      const note = document.getElementById(`note-${id}`)?.value || 'Resuelta y verificada por el operador.';
+      inc.status = 'Resuelta';
+      inc.notes = note;
+      if (inc.type === 'Avería bomba') {
+        const gh = getGh(inc.ghId);
+        gh.devices.pump.fault = false;
+        gh.devices.pump.status = 'Operativa';
+      } else if (inc.type === 'Corte de agua') {
+        state.waterCutActive = false;
+      } else if (inc.type === 'Sensor sin datos') {
+        getGh(inc.ghId).sectors.B.sensorFault = false;
+      } else if (inc.type === 'Helada') {
+        const gh = getGh(inc.ghId);
+        if (gh.tempInt < 5) gh.tempInt = 14.5;
+      }
+      addAuditLog(`Invernadero ${inc.ghId}`, 'Resolver Incidencia', inc.type, 'Resuelta', 'Archivada');
+      showToast(`Incidencia ${id} marcada como RESUELTA y archivada en el historial.`, 'success');
+      updateGlobalUI();
+      renderCurrentView();
+    }
+
+    function exportIncidentsCSV() {
+      const rows = [['ID', 'Fecha', 'Invernadero', 'Sector', 'Tipo', 'Estado', 'Causa', 'Observaciones']];
+      state.incidents.forEach(i => rows.push([i.id, i.timestamp, `Inv. ${i.ghId}`, i.sector, i.type, i.status, `"${i.cause}"`, `"${i.notes}"`]));
+      downloadCSV(rows, 'GCS_Historial_Incidencias.csv');
+    }
+
+    function downloadCSV(rows, filename) {
+      const csv = rows.map(r => r.join(',')).join('\n');
+      const blob = new Blob([csv], { type: 'text/csv;charset=utf-8;' });
+      const url = URL.createObjectURL(blob);
+      const a = document.createElement('a');
+      a.href = url; a.download = filename; a.click();
+      URL.revokeObjectURL(url);
+      showToast(`Archivo ${filename} exportado correctamente`, 'success');
+    }
+
+    // =========================================================================
+    // VISTA 5: CONSULTA DE HISTÓRICO Y ANÁLISIS
+    // =========================================================================
+    function renderHistory(container) {
+      const gh = getGh(state.selectedGhId);
+      const sec = gh.sectors[state.selectedSectorId];
+      const prof = getProfile(sec.profileId);
+
+      container.innerHTML = `
+        <div class="flex flex-wrap items-center justify-between gap-3 mb-4">
+          <div class="flex items-center gap-3">
+            ${backToNexoBtn()}
+            <div>
+              <h1 class="text-xl font-extrabold text-slate-900">Consulta de Histórico y Análisis</h1>
+              <p class="text-xs text-slate-600">Tendencias ambientales, resultados de cosechas y auditoría de actividad.</p>
+            </div>
+          </div>
+          <div class="flex bg-white rounded-xl border border-slate-300 p-1">
+            <button onclick="state.historyTab='trends'; renderCurrentView();" class="px-3 py-2 rounded-lg text-xs font-bold ${state.historyTab==='trends'?'bg-emerald-700 text-white':'text-slate-700'}">Evolución y Tendencias</button>
+            <button onclick="state.historyTab='harvests'; renderCurrentView();" class="px-3 py-2 rounded-lg text-xs font-bold ${state.historyTab==='harvests'?'bg-emerald-700 text-white':'text-slate-700'}">Resultados de Cosechas</button>
+            <button onclick="state.historyTab='audit'; renderCurrentView();" class="px-3 py-2 rounded-lg text-xs font-bold ${state.historyTab==='audit'?'bg-emerald-700 text-white':'text-slate-700'}">Registro de Actividad</button>
+          </div>
+        </div>
+
+        ${state.historyTab === 'trends' ? `
+          <div class="scada-card bg-white p-5 rounded-2xl border border-slate-200">
+            <div class="flex flex-wrap items-center justify-between gap-3 mb-4">
+              <div class="flex flex-wrap items-center gap-2">
+                <select onchange="state.selectedGhId=Number(this.value); renderCurrentView();" class="px-3 py-2 rounded-xl border border-slate-300 text-xs font-bold">
+                  ${state.greenhouses.map(g => `<option value="${g.id}" ${g.id===gh.id?'selected':''}>${g.name}</option>`).join('')}
+                </select>
+                <select onchange="state.selectedSectorId=this.value; renderCurrentView();" class="px-3 py-2 rounded-xl border border-slate-300 text-xs font-bold">
+                  <option value="A" ${state.selectedSectorId==='A'?'selected':''}>Sector A</option>
+                  <option value="B" ${state.selectedSectorId==='B'?'selected':''}>Sector B</option>
+                </select>
+                <select onchange="state.filters.trendVar=this.value; renderCurrentView();" class="px-3 py-2 rounded-xl border border-slate-300 text-xs font-bold">
+                  <option value="tempInt" ${state.filters.trendVar==='tempInt'?'selected':''}>Temperatura Interior (°C)</option>
+                  <option value="humInt" ${state.filters.trendVar==='humInt'?'selected':''}>Humedad Ambiental (%)</option>
+                  <option value="soilHum" ${state.filters.trendVar==='soilHum'?'selected':''}>Humedad del Suelo (%)</option>
+                  <option value="rad" ${state.filters.trendVar==='rad'?'selected':''}>Radiación Solar (W/m²)</option>
+                </select>
+                <select onchange="state.filters.trendRange=this.value; renderCurrentView();" class="px-3 py-2 rounded-xl border border-slate-300 text-xs font-bold">
+                  <option value="24h" ${state.filters.trendRange==='24h'?'selected':''}>Últimas 24 horas</option>
+                  <option value="7d" ${state.filters.trendRange==='7d'?'selected':''}>Última semana</option>
+                  <option value="30d" ${state.filters.trendRange==='30d'?'selected':''}>Último mes</option>
+                </select>
+                <label class="flex items-center gap-1.5 text-xs font-bold text-slate-700 ml-2 cursor-pointer">
+                  <input type="checkbox" ${state.filters.trendOverlay?'checked':''} onchange="state.filters.trendOverlay=this.checked; renderCurrentView();" class="w-4 h-4 accent-emerald-700" />
+                  Superponer incidencias
+                </label>
+              </div>
+              <button onclick="downloadCSV([['Fecha','Valor'],['Día 1','21.5'],['Día 2','22.8'],['Día 3','20.1']], 'GCS_Tendencias.csv')" class="px-3 py-2 rounded-xl bg-emerald-700 text-white text-xs font-bold">📥 Exportar CSV</button>
+            </div>
+            <div class="text-xs text-slate-600 mb-3">Cultivo asignado: <strong>${prof.name}</strong> · Banda verde = Rango óptimo recomendado ${state.filters.trendVar==='tempInt' ? `(${prof.tOptMin}–${prof.tOptMax}°C) · Línea roja discontinua = Umbral helada (${prof.frost}°C)` : ''}</div>
+            <div class="h-80 w-full"><canvas id="trendChart"></canvas></div>
+          </div>
+        ` : state.historyTab === 'harvests' ? `
+          <div class="grid grid-cols-1 lg:grid-cols-3 gap-4">
+            <div class="lg:col-span-2 scada-card bg-white p-5 rounded-2xl border border-slate-200">
+              <div class="flex items-center justify-between mb-3">
+                <h2 class="text-base font-extrabold text-slate-900">Historial de Cosechas (Seleccione para comparar)</h2>
+                <button onclick="openModal('modal-harvest')" class="px-3 py-2 rounded-xl bg-emerald-700 hover:bg-emerald-800 text-white text-xs font-bold">+ Registrar Nueva Cosecha</button>
+              </div>
+              <div class="overflow-x-auto">
+                <table class="w-full text-left text-xs">
+                  <thead class="bg-slate-100 text-slate-600 uppercase font-bold">
+                    <tr>
+                      <th class="p-2.5">Comp.</th>
+                      <th class="p-2.5">Ubicación</th>
+                      <th class="p-2.5">Cultivo / Variedad</th>
+                      <th class="p-2.5">Duración</th>
+                      <th class="p-2.5">Producción</th>
+                      <th class="p-2.5">Rendimiento</th>
+                    </tr>
+                  </thead>
+                  <tbody class="divide-y divide-slate-100">
+                    ${state.harvests.map(h => `
+                      <tr class="hover:bg-slate-50">
+                        <td class="p-2.5"><input type="checkbox" ${h.selected?'checked':''} onchange="toggleHarvestSelect(${h.id})" class="w-4 h-4 accent-emerald-700 cursor-pointer" /></td>
+                        <td class="p-2.5 font-bold">${h.gh}<br><span class="text-slate-500 font-normal">${h.sector}</span></td>
+                        <td class="p-2.5 font-semibold">${h.crop}<br><span class="text-slate-400">${h.start} a ${h.end}</span></td>
+                        <td class="p-2.5">${h.days} días</td>
+                        <td class="p-2.5 font-extrabold text-slate-900">${h.kg.toLocaleString()} kg</td>
+                        <td class="p-2.5 font-bold text-emerald-700">${(h.kg / h.area).toFixed(2)} kg/m²</td>
+                      </tr>
+                    `).join('')}
+                  </tbody>
+                </table>
+              </div>
+            </div>
+            <div class="scada-card bg-white p-5 rounded-2xl border border-slate-200">
+              <h2 class="text-base font-extrabold text-slate-900 mb-3">Comparativa de Rendimiento (kg/m²)</h2>
+              <div class="h-64 w-full"><canvas id="harvestChart"></canvas></div>
+            </div>
+          </div>
+        ` : `
+          <div class="scada-card bg-white p-5 rounded-2xl border border-slate-200">
+            <div class="flex flex-wrap items-center justify-between gap-2 mb-4">
+              <div>
+                <h2 class="text-base font-extrabold text-slate-900 flex items-center gap-2">🔒 Registro de Actividad (Auditoría Inmutable — RF-62)</h2>
+                <p class="text-xs text-slate-500">Protegido contra edición o eliminación por usuarios normales. Todas las acciones quedan trazadas automáticamente.</p>
+              </div>
+              <input type="text" value="${state.filters.auditSearch}" oninput="state.filters.auditSearch=this.value; renderCurrentView();" placeholder="Filtrar por usuario o acción..." class="px-3 py-2 rounded-xl border border-slate-300 text-xs" />
+            </div>
+            <div class="overflow-x-auto">
+              <table class="w-full text-left text-xs">
+                <thead class="bg-slate-100 text-slate-600 uppercase font-bold">
+                  <tr>
+                    <th class="p-3">Fecha / Hora</th>
+                    <th class="p-3">Usuario</th>
+                    <th class="p-3">Ubicación</th>
+                    <th class="p-3">Acción</th>
+                    <th class="p-3">Cambio (Anterior → Nuevo)</th>
+                    <th class="p-3">Resultado</th>
+                  </tr>
+                </thead>
+                <tbody class="divide-y divide-slate-100">
+                  ${state.auditLog.filter(l => !state.filters.auditSearch || `${l.user} ${l.action} ${l.location}`.toLowerCase().includes(state.filters.auditSearch.toLowerCase())).map(l => `
+                    <tr class="hover:bg-slate-50">
+                      <td class="p-3 font-mono text-slate-600 whitespace-nowrap">${l.time}</td>
+                      <td class="p-3 font-bold text-slate-900">${l.user}</td>
+                      <td class="p-3">${l.location}</td>
+                      <td class="p-3 font-semibold">${l.action}</td>
+                      <td class="p-3">${l.oldVal} → <strong class="text-emerald-700">${l.newVal}</strong></td>
+                      <td class="p-3"><span class="px-2 py-0.5 rounded bg-emerald-100 text-emerald-800 font-bold">${l.result}</span></td>
+                    </tr>
+                  `).join('')}
+                </tbody>
+              </table>
+            </div>
+          </div>
+        `}
+      `;
+
+      if (state.historyTab === 'trends') initTrendChart(gh, prof);
+      if (state.historyTab === 'harvests') initHarvestChart();
+    }
+
+    function initTrendChart(gh, prof) {
+      const ctx = document.getElementById('trendChart');
+      if (!ctx) return;
+      const labels = state.filters.trendRange === '24h'
+        ? ['00:00', '03:00', '06:00', '09:00', '12:00', '15:00', '18:00', '21:00']
+        : ['Lun', 'Mar', 'Mié', 'Jue', 'Vie', 'Sáb', 'Dom'];
+
+      let data = [], optMin = 0, optMax = 0, frostLine = null;
+      if (state.filters.trendVar === 'tempInt') {
+        data = labels.length === 8 ? [16.2, 14.8, 15.5, 20.4, 25.1, 24.8, 22.0, 19.2] : [21.2, 22.5, 19.8, 23.4, 24.9, 22.1, gh.tempInt];
+        optMin = prof.tOptMin; optMax = prof.tOptMax; frostLine = prof.frost;
+      } else if (state.filters.trendVar === 'soilHum') {
+        data = labels.length === 8 ? [68, 67, 65, 63, 61, 69, 68, 66] : [65, 68, 62, 66, 70, 64, 67];
+        optMin = prof.sMin; optMax = prof.sMax;
+      } else if (state.filters.trendVar === 'humInt') {
+        data = labels.length === 8 ? [72, 74, 71, 65, 58, 60, 64, 68] : [66, 64, 69, 62, 60, 65, gh.humInt];
+        optMin = 50; optMax = 75;
+      } else {
+        data = labels.length === 8 ? [0, 0, 120, 480, 790, 650, 220, 0] : [580, 620, 540, 710, 690, 600, gh.rad];
+        optMin = 300; optMax = prof.radMax;
+      }
+
+      const datasets = [
+        { label: 'Óptimo Máx', data: labels.map(() => optMax), borderColor: 'transparent', backgroundColor: 'rgba(21, 128, 61, 0.12)', fill: '+1', pointRadius: 0 },
+        { label: 'Óptimo Mín', data: labels.map(() => optMin), borderColor: 'transparent', fill: false, pointRadius: 0 },
+        {
+          label: 'Valor Registrado', data, borderColor: '#0F172A', backgroundColor: '#0F172A',
+          borderWidth: 2.5, tension: 0.35, pointRadius: 4, pointHoverRadius: 7
+        }
+      ];
+      if (frostLine !== null) {
+        datasets.push({ label: `Umbral Helada (${frostLine}°C)`, data: labels.map(() => frostLine), borderColor: '#DC2626', borderDash: [6, 4], borderWidth: 2, pointRadius: 0 });
+      }
+      if (state.filters.trendOverlay) {
+        const incPoints = labels.map((_, idx) => idx === 2 ? data[2] : null);
+        datasets.push({ label: 'Incidencia Registrada', data: incPoints, borderColor: '#D97706', backgroundColor: '#D97706', pointRadius: 8, pointStyle: 'triangle', showLine: false });
+      }
+
+      activeTrendChart = new Chart(ctx, {
+        type: 'line',
+        data: { labels, datasets },
+        options: { responsive: true, maintainAspectRatio: false, plugins: { legend: { position: 'bottom' } } }
+      });
+    }
+
+    function toggleHarvestSelect(id) {
+      const h = state.harvests.find(x => x.id === id);
+      if (h) h.selected = !h.selected;
+      renderCurrentView();
+    }
+
+    function initHarvestChart() {
+      const ctx = document.getElementById('harvestChart');
+      if (!ctx) return;
+      const sel = state.harvests.filter(h => h.selected);
+      activeHarvestChart = new Chart(ctx, {
+        type: 'bar',
+        data: {
+          labels: sel.map(h => `${h.gh.replace('Invernadero ', 'Inv.')} ${h.sector}`),
+          datasets: [{
+            label: 'Rendimiento (kg/m²)',
+            data: sel.map(h => Number((h.kg / h.area).toFixed(2))),
+            backgroundColor: '#15803D', borderRadius: 8
+          }]
+        },
+        options: { responsive: true, maintainAspectRatio: false, plugins: { legend: { display: false } } }
+      });
+    }
+
+    function saveNewHarvest(e) {
+      e.preventDefault();
+      const start = document.getElementById('hv-start').value;
+      const end = document.getElementById('hv-end').value;
+      const days = Math.max(1, Math.round((new Date(end) - new Date(start)) / (1000 * 60 * 60 * 24)));
+      const newH = {
+        id: Date.now(),
+        gh: document.getElementById('hv-gh').value,
+        sector: document.getElementById('hv-sec').value,
+        crop: document.getElementById('hv-crop').value,
+        start, end, days,
+        kg: Number(document.getElementById('hv-kg').value),
+        area: Number(document.getElementById('hv-area').value),
+        incidents: 0,
+        obs: document.getElementById('hv-obs').value,
+        selected: true
+      };
+      state.harvests.unshift(newH);
+      addAuditLog(`${newH.gh} > ${newH.sector}`, 'Registrar Cosecha', '-', `${newH.kg} kg (${newH.crop})`, 'Guardado');
+      closeModal('modal-harvest');
+      showToast('Nueva cosecha registrada correctamente', 'success');
+      renderCurrentView();
+    }
+
+    // =========================================================================
+    // VISTA 6: GESTIÓN DE CULTIVOS Y PERFILES
+    // =========================================================================
+    function renderCrops(container) {
+      const gh = getGh(state.selectedGhId);
+      const sec = gh.sectors[state.selectedSectorId];
+      const otherSec = gh.sectors[state.selectedSectorId === 'A' ? 'B' : 'A'];
+      const curProf = getProfile(sec.profileId);
+      const otherProf = getProfile(otherSec.profileId);
+
+      // Comprobación de compatibilidad ambiental (solapamiento térmico)
+      const envCompatible = Math.max(curProf.tOptMin, otherProf.tOptMin) <= Math.min(curProf.tOptMax, otherProf.tOptMax);
+
+      container.innerHTML = `
+        <div class="flex flex-wrap items-center justify-between gap-3 mb-4">
+          <div class="flex items-center gap-3">
+            ${backToNexoBtn()}
+            <div>
+              <h1 class="text-xl font-extrabold text-slate-900">Gestión de Cultivos y Perfiles</h1>
+              <div class="text-xs font-bold text-emerald-700">${gh.name} &gt; ${sec.name} — Cultivo vigente: ${curProf.name} (${sec.variety})</div>
+            </div>
+          </div>
+          <div class="flex flex-wrap items-center gap-2">
+            <select onchange="state.selectedGhId=Number(this.value); renderCurrentView();" class="px-3 py-2.5 rounded-xl bg-white border border-slate-300 font-bold text-sm">
+              ${state.greenhouses.map(g => `<option value="${g.id}" ${g.id===gh.id?'selected':''}>${g.name}</option>`).join('')}
+            </select>
+            <div class="flex bg-white rounded-xl border border-slate-300 p-1">
+              ${['A', 'B'].map(s => `
+                <button onclick="state.selectedSectorId='${s}'; renderCurrentView();" class="px-4 py-1.5 rounded-lg text-sm font-bold ${state.selectedSectorId===s?'bg-emerald-700 text-white':'text-slate-700'}">Sector ${s}</button>
+              `).join('')}
+            </div>
+          </div>
+        </div>
+
+        <div class="grid grid-cols-1 lg:grid-cols-3 gap-4">
+          <!-- Columna 1: Cultivo actual + Compatibilidad -->
+          <div class="space-y-4">
+            <div class="scada-card bg-white p-5 rounded-2xl border border-slate-200">
+              <h2 class="text-base font-extrabold text-slate-900 mb-3">Configuración Vigente (${sec.name})</h2>
+              <div class="space-y-2 text-xs">
+                <div class="flex justify-between py-1.5 border-b border-slate-100"><span class="text-slate-500">Perfil:</span><strong class="text-slate-900">${curProf.name}</strong></div>
+                <div class="flex justify-between py-1.5 border-b border-slate-100"><span class="text-slate-500">Variedad:</span><strong>${sec.variety}</strong></div>
+                <div class="flex justify-between py-1.5 border-b border-slate-100"><span class="text-slate-500">Fecha plantación:</span><strong>${sec.plantDate}</strong></div>
+                <div class="flex justify-between py-1.5 border-b border-slate-100"><span class="text-slate-500">Rango Tª Óptima:</span><strong class="text-emerald-700">${curProf.tOptMin}–${curProf.tOptMax} °C</strong></div>
+                <div class="flex justify-between py-1.5 border-b border-slate-100"><span class="text-slate-500">Umbral Helada:</span><strong class="text-red-700">${curProf.frost} °C</strong></div>
+                <div class="flex justify-between py-1.5"><span class="text-slate-500">Humedad Suelo:</span><strong>${curProf.sMin}–${curProf.sMax}%</strong></div>
+              </div>
+              <div class="mt-3 pt-3 border-t border-slate-100">
+                <div class="text-[11px] font-bold text-slate-500 uppercase mb-1">Cultivos anteriores en ${sec.name}:</div>
+                <div class="text-xs text-slate-700">${sec.prevCrops.join(' · ')}</div>
+              </div>
+            </div>
+
+            <!-- Panel de Compatibilidad (Ambiental vs Agronómica RF-48/49) -->
+            <div class="scada-card bg-white p-5 rounded-2xl border border-slate-200">
+              <h2 class="text-base font-extrabold text-slate-900 mb-3">Análisis de Compatibilidad (RF-49)</h2>
+              <div class="space-y-3 text-xs">
+                <div class="p-3 rounded-xl ${envCompatible ? 'bg-emerald-50 border-emerald-200 text-emerald-900' : 'bg-red-50 border-red-300 text-red-900'} border">
+                  <div class="font-extrabold mb-0.5">🌡️ Compatibilidad Ambiental (con ${otherSec.name}: ${otherProf.name})</div>
+                  <p>${envCompatible ? `Compatible: los rangos térmicos óptimos solapan correctamente (${Math.max(curProf.tOptMin, otherProf.tOptMin)}–${Math.min(curProf.tOptMax, otherProf.tOptMax)}°C).` : '⚠️ Incompatibilidad térmica detectada: los rangos de temperatura no solapan entre sectores del mismo invernadero.'}</p>
+                </div>
+                <div class="p-3 rounded-xl bg-slate-50 border border-slate-200 text-slate-800">
+                  <div class="font-extrabold mb-0.5">🌱 Compatibilidad Agronómica</div>
+                  <p>${curProf.agro}</p>
+                </div>
+              </div>
+            </div>
+          </div>
+
+          <!-- Columna 2: Asignar Perfil al Sector -->
+          <div class="scada-card bg-white p-5 rounded-2xl border border-slate-200">
+            <h2 class="text-base font-extrabold text-slate-900 mb-3">Asignar Nuevo Cultivo a ${gh.name} &gt; ${sec.name}</h2>
+            <div class="space-y-3 text-sm">
+              <div>
+                <label class="block text-xs font-bold text-slate-700 mb-1">Seleccionar Perfil Agronómico</label>
+                <select id="assign-profile-id" class="w-full px-3 py-2.5 rounded-xl border border-slate-300 font-semibold">
+                  ${state.cropProfiles.map(p => `<option value="${p.id}" ${p.id===sec.profileId?'selected':''}>${p.name} (Ópt: ${p.tOptMin}-${p.tOptMax}°C | Helada: ${p.frost}°C)</option>`).join('')}
+                </select>
+              </div>
+              <div>
+                <label class="block text-xs font-bold text-slate-700 mb-1">Variedad Específica</label>
+                <input type="text" id="assign-variety" value="${sec.variety}" class="w-full px-3 py-2.5 rounded-xl border border-slate-300" />
+              </div>
+              <div>
+                <label class="block text-xs font-bold text-slate-700 mb-1">Fecha de Plantación</label>
+                <input type="date" id="assign-date" value="${sec.plantDate}" class="w-full px-3 py-2.5 rounded-xl border border-slate-300" />
+              </div>
+              <button onclick="openAssignComparisonModal()" class="touch-btn w-full mt-2 rounded-xl bg-emerald-700 hover:bg-emerald-800 text-white font-extrabold text-sm shadow">
+                Aplicar Perfil al Sector (Ver Comparativa)
+              </button>
+            </div>
+          </div>
+
+          <!-- Columna 3: Catálogo de Perfiles -->
+          <div class="scada-card bg-white p-5 rounded-2xl border border-slate-200">
+            <div class="flex items-center justify-between mb-3">
+              <h2 class="text-base font-extrabold text-slate-900">Catálogo de Perfiles</h2>
+              <button onclick="openProfileModal(null)" class="px-3 py-1.5 rounded-xl bg-slate-900 text-white text-xs font-bold">+ Nuevo Perfil</button>
+            </div>
+            <div class="space-y-2.5">
+              ${state.cropProfiles.map(p => `
+                <div class="p-3 rounded-xl bg-slate-50 border border-slate-200 flex items-center justify-between gap-2">
+                  <div>
+                    <div class="font-extrabold text-sm text-slate-900">${p.name}</div>
+                    <div class="text-[11px] text-slate-600">Tª: ${p.tOptMin}–${p.tOptMax}°C · Helada: ${p.frost}°C · Suelo: ${p.sMin}–${p.sMax}%</div>
+                  </div>
+                  <button onclick="openProfileModal('${p.id}')" class="px-3 py-1.5 rounded-lg bg-white border border-slate-300 hover:bg-slate-100 text-xs font-bold">Editar</button>
+                </div>
+              `).join('')}
+            </div>
+          </div>
+        </div>
+      `;
+    }
+
+    function openProfileModal(profileId) {
+      const p = profileId ? getProfile(profileId) : { id: '', name: '', frost: 3.0, tMin: 12, tOptMin: 18, tOptMax: 26, tMax: 32, sMin: 55, sMax: 75, radMax: 780, agro: '' };
+      document.getElementById('mp-title').textContent = profileId ? `Editar Perfil: ${p.name}` : 'Crear Nuevo Perfil de Cultivo';
+      document.getElementById('pf-id').value = p.id;
+      document.getElementById('pf-name').value = p.name;
+      document.getElementById('pf-rad').value = p.radMax;
+      document.getElementById('pf-frost').value = p.frost;
+      document.getElementById('pf-tmin').value = p.tMin;
+      document.getElementById('pf-toptmin').value = p.tOptMin;
+      document.getElementById('pf-toptmax').value = p.tOptMax;
+      document.getElementById('pf-tmax').value = p.tMax;
+      document.getElementById('pf-smin').value = p.sMin;
+      document.getElementById('pf-smax').value = p.sMax;
+      document.getElementById('pf-agro').value = p.agro;
+      validateProfileForm();
+      openModal('modal-profile');
+    }
+
+    function validateProfileForm() {
+      const frost = Number(document.getElementById('pf-frost').value);
+      const tMin = Number(document.getElementById('pf-tmin').value);
+      const tOptMin = Number(document.getElementById('pf-toptmin').value);
+      const tOptMax = Number(document.getElementById('pf-toptmax').value);
+      const tMax = Number(document.getElementById('pf-tmax').value);
+      const sMin = Number(document.getElementById('pf-smin').value);
+      const sMax = Number(document.getElementById('pf-smax').value);
+
+      const errBox = document.getElementById('pf-error');
+      const btn = document.getElementById('pf-submit-btn');
+      let err = '';
+
+      if (!(frost < tMin && tMin < tOptMin && tOptMin < tOptMax && tOptMax < tMax)) {
+        err = '❌ Error de coherencia térmica (RF-71): Debe cumplirse estrictamente Umbral Helada < Tª Mínima < Óptima Mín < Óptima Máx < Tª Máxima.';
+      } else if (!(sMin < sMax)) {
+        err = '❌ Error de coherencia hídrica (RF-71): La Humedad del Suelo Mínima debe ser inferior a la Máxima.';
+      }
+
+      if (err) {
+        errBox.textContent = err;
+        errBox.classList.remove('hidden');
+        btn.disabled = true;
+      } else {
+        errBox.classList.add('hidden');
+        btn.disabled = false;
+      }
+    }
+
+    function saveCropProfile(e) {
+      e.preventDefault();
+      const id = document.getElementById('pf-id').value;
+      const obj = {
+        id: id || 'custom_' + Date.now(),
+        name: document.getElementById('pf-name').value,
+        radMax: Number(document.getElementById('pf-rad').value),
+        frost: Number(document.getElementById('pf-frost').value),
+        tMin: Number(document.getElementById('pf-tmin').value),
+        tOptMin: Number(document.getElementById('pf-toptmin').value),
+        tOptMax: Number(document.getElementById('pf-toptmax').value),
+        tMax: Number(document.getElementById('pf-tmax').value),
+        sMin: Number(document.getElementById('pf-smin').value),
+        sMax: Number(document.getElementById('pf-smax').value),
+        agro: document.getElementById('pf-agro').value || 'Perfil agronómico personalizado.'
+      };
+      if (id) {
+        const idx = state.cropProfiles.findIndex(p => p.id === id);
+        if (idx >= 0) state.cropProfiles[idx] = obj;
+      } else {
+        state.cropProfiles.push(obj);
+      }
+      addAuditLog('Catálogo Cultivos', id ? 'Modificar Perfil' : 'Crear Perfil', '-', obj.name, 'Guardado');
+      closeModal('modal-profile');
+      showToast(`Perfil "${obj.name}" guardado correctamente`, 'success');
+      renderCurrentView();
+    }
+
+    function openAssignComparisonModal() {
+      const gh = getGh(state.selectedGhId);
+      const sec = gh.sectors[state.selectedSectorId];
+      const oldP = getProfile(sec.profileId);
+      const newP = getProfile(document.getElementById('assign-profile-id').value);
+      const newVar = document.getElementById('assign-variety').value;
+      const newDate = document.getElementById('assign-date').value;
+
+      document.getElementById('mc-title').textContent = `Confirmar Cambio de Cultivo (${gh.name} > ${sec.name})`;
+      document.getElementById('mc-body').innerHTML = `
+        <p class="text-xs text-slate-600 mb-2">Revise la comparativa antes de sobrescribir los umbrales de alarma y control (RF-47):</p>
+        <div class="grid grid-cols-2 gap-3 text-xs">
+          <div class="p-3 rounded-xl bg-slate-100 border border-slate-200">
+            <div class="font-extrabold text-slate-500 uppercase mb-1">Valores Actuales</div>
+            <div><strong>${oldP.name}</strong> (${sec.variety})</div>
+            <div>Óptima: ${oldP.tOptMin}–${oldP.tOptMax}°C</div>
+            <div>Helada: ${oldP.frost}°C</div>
+            <div>Suelo: ${oldP.sMin}–${oldP.sMax}%</div>
+          </div>
+          <div class="p-3 rounded-xl bg-emerald-50 border border-emerald-300">
+            <div class="font-extrabold text-emerald-800 uppercase mb-1">Nuevos Valores</div>
+            <div><strong>${newP.name}</strong> (${newVar})</div>
+            <div>Óptima: ${newP.tOptMin}–${newP.tOptMax}°C</div>
+            <div>Helada: ${newP.frost}°C</div>
+            <div>Suelo: ${newP.sMin}–${newP.sMax}%</div>
+          </div>
+        </div>
+      `;
+      document.getElementById('mc-warning').classList.add('hidden');
+      document.getElementById('mc-btn-extra').classList.add('hidden');
+      document.getElementById('mc-btn-ok').onclick = () => {
+        sec.profileId = newP.id;
+        sec.variety = newVar;
+        sec.plantDate = newDate;
+        addAuditLog(`${gh.name} > ${sec.name}`, 'Asignar Perfil de Cultivo', oldP.name, `${newP.name} (${newVar})`, 'Aplicado');
+        closeModal('modal-confirm');
+        showToast(`Perfil '${newP.name}' aplicado correctamente al ${gh.name} - ${sec.name}`, 'success');
+        renderCurrentView();
+      };
+      openModal('modal-confirm');
+    }
+
+    // =========================================================================
+    // 7. USUARIOS, IDIOMA, CONFIGURACIÓN Y RELOJ EN TIEMPO REAL
+    // =========================================================================
+    function renderUserMenu() {
+      document.getElementById('user-avatar').textContent = state.currentUser.avatar;
+      document.getElementById('user-name-top').textContent = state.currentUser.name;
+      document.getElementById('user-role-top').textContent = state.currentUser.role;
+      document.getElementById('btn-admin-register').classList.toggle('hidden', !state.currentUser.isAdmin);
+
+      document.getElementById('user-list-menu').innerHTML = state.users.map(u => `
+        <button onclick="switchUser(${u.id})" class="w-full text-left px-3 py-2 rounded-lg text-xs flex items-center justify-between ${u.id===state.currentUser.id?'bg-emerald-50 text-emerald-800 font-extrabold':'hover:bg-slate-100 font-semibold text-slate-700'}">
+          <span>${u.name} (${u.role.split(' ')[0]})</span>
+          ${u.id===state.currentUser.id ? '<span>✓</span>' : ''}
+        </button>
+      `).join('');
+    }
+
+    function switchUser(id) {
+      const u = state.users.find(x => x.id === id);
+      if (!u) return;
+      state.currentUser = u;
+      state.tempAuthElena = false;
+      closeAllDropdowns();
+      closeModal('modal-login');
+      renderUserMenu();
+      showToast(`Sesión iniciada como ${u.name} (${u.role})`, 'info');
+      renderCurrentView();
+    }
+
+    function logoutSession() {
+      closeAllDropdowns();
+      document.getElementById('login-user-cards').innerHTML = state.users.map(u => `
+        <button onclick="switchUser(${u.id})" class="touch-btn w-full justify-between px-4 py-3 rounded-xl border border-slate-200 hover:border-emerald-600 hover:bg-emerald-50 text-left">
+          <div>
+            <div class="font-extrabold text-sm text-slate-900">${u.name}</div>
+            <div class="text-xs text-slate-500">${u.role}</div>
+          </div>
+          <span class="text-xs font-bold text-emerald-700">Acceder →</span>
+        </button>
+      `).join('');
+      openModal('modal-login');
+    }
+
+    function handleRegisterUser(e) {
+      e.preventDefault();
+      const name = document.getElementById('reg-name').value.trim();
+      const role = document.getElementById('reg-role').value;
+      const newUser = {
+        id: Date.now(), name, role,
+        canControl: role !== 'Técnica', canConfig: true, isAdmin: role === 'Administrador',
+        avatar: name.charAt(0).toUpperCase()
+      };
+      state.users.push(newUser);
+      addAuditLog('Gestión Usuarios', 'Registrar Usuario', '-', `${name} (${role})`, 'Creado');
+      closeModal('modal-register-user');
+      renderUserMenu();
+      showToast(`Usuario ${name} registrado correctamente`, 'success');
+    }
+
+    function changeLanguage(lang) {
+      state.settings.lang = lang;
+      document.querySelectorAll('[data-i18n]').forEach(el => {
+        const key = el.dataset.i18n;
+        if (i18n[lang][key]) el.textContent = i18n[lang][key];
+      });
+      updateGlobalUI();
+      renderCurrentView();
+    }
+
+    function setTempUnit(unit) {
+      state.settings.tempUnit = unit;
+      document.getElementById('unit-btn-C').className = `touch-btn rounded-xl border-2 font-bold ${unit==='C'?'border-emerald-700 bg-emerald-50 text-emerald-900':'border-slate-200 text-slate-600'}`;
+      document.getElementById('unit-btn-F').className = `touch-btn rounded-xl border-2 font-bold ${unit==='F'?'border-emerald-700 bg-emerald-50 text-emerald-900':'border-slate-200 text-slate-600'}`;
+      renderCurrentView();
+    }
+
+    function setAlarmVolume(val) {
+      state.settings.volume = Number(val);
+      document.getElementById('vol-label').textContent = val + '%';
+    }
+
+    function toggleHighContrast(enabled) {
+      state.settings.highContrast = enabled;
+      document.body.classList.toggle('high-contrast', enabled);
+    }
+
+    function togglePanelMode() {
+      state.panelSimMode = !state.panelSimMode;
+      const shell = document.getElementById('app-shell');
+      const vp = document.getElementById('app-viewport');
+      const lbl = document.getElementById('panel-mode-label');
+      if (state.panelSimMode) {
+        shell.className = 'panel-sim-wrapper';
+        vp.className = 'panel-sim-frame flex flex-col';
+        lbl.textContent = 'Vista Oficina';
+        showToast('Modo Simulación Panel Caseta (1024×600 px) activado', 'info');
+      } else {
+        shell.className = 'min-h-screen flex flex-col';
+        vp.className = 'flex-1 flex flex-col';
+        lbl.textContent = 'Panel 1024×600';
+      }
+    }
+
+    // Reloj y cuenta atrás de riego (cada 1s)
+    setInterval(() => {
+      const now = new Date();
+      document.getElementById('clock-time').textContent = now.toLocaleTimeString('es-ES', { hour12: false });
+      document.getElementById('clock-date').textContent = now.toLocaleDateString('es-ES');
+
+      let timerChanged = false;
+      state.greenhouses.forEach(gh => {
+        if (gh.devices.pump.active && gh.devices.pump.timerRemaining > 0) {
+          gh.devices.pump.timerRemaining--;
+          timerChanged = true;
+          if (gh.devices.pump.timerRemaining === 0) {
+            gh.devices.pump.active = false;
+            gh.sectors.A.valveOpen = false;
+            gh.sectors.B.valveOpen = false;
+            showToast(`⏱️ Riego manual en ${gh.name} finalizado automáticamente por temporizador de seguridad (RF-70).`, 'info');
+          }
+        }
+      });
+      if (timerChanged && state.currentView === 'control') renderCurrentView();
+    }, 1000);
+
+    // Simulación realista de sensores cada 4 segundos (RNF-16)
+    setInterval(() => {
+      state.greenhouses.forEach(gh => {
+        const hasFrost = state.incidents.some(i => i.ghId === gh.id && i.type === 'Helada' && i.status !== 'Resuelta');
+        if (hasFrost && gh.devices.heating.active) {
+          gh.tempInt = Number((gh.tempInt + 0.4).toFixed(1));
+        } else if (!hasFrost) {
+          gh.tempInt = Number((gh.tempInt + (Math.random() - 0.5) * 0.2).toFixed(1));
+        }
+        gh.rad = Math.max(0, Math.round(gh.rad + (Math.random() - 0.5) * 10));
+      });
+      if (state.currentView === 'nexo' || state.currentView === 'supervision') {
+        renderCurrentView();
+      }
+    }, 4000);
+
+    // Inicialización al cargar
+    window.onload = function() {
+      setTempUnit('C');
+      renderUserMenu();
+      updateGlobalUI();
+      renderCurrentView();
+    };
+  </script>
+</body>
+</html>
