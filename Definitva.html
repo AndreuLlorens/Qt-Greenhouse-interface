@@ -157,6 +157,14 @@
       animation: emergencyPulse 1.8s infinite;
     }
 
+    @keyframes warningPulse {
+      0%, 100% { background-color: #F59E0B; }
+      50% { background-color: #D97706; }
+    }
+    .warning-header-anim {
+      animation: warningPulse 2s infinite;
+    }
+
     /* Rejilla de 3 invernaderos visibles lado a lado en la pantalla principal */
     .triple-gh-grid {
       display: grid;
@@ -313,16 +321,24 @@
       background: #F8FAFC;
       font-size: 0.68rem;
       font-weight: 800;
-      color: #334155;
+      color: #64748B;
       cursor: pointer;
       user-select: none;
       transition: all 0.12s ease;
     }
 
-    .manual-radio-pill.active {
-      border-color: #047857;
+    /* Estado ON / ABIERTO: estrictamente verde */
+    .manual-radio-pill.active-on {
+      border-color: #059669;
       background: #ECFDF5;
       color: #065F46;
+    }
+
+    /* Estado OFF / CERRADO: estrictamente gris apagado */
+    .manual-radio-pill.active-off {
+      border-color: #94A3B8;
+      background: #E2E8F0;
+      color: #334155;
     }
 
     .manual-radio-pill.disabled {
@@ -498,27 +514,27 @@
   <!-- TOAST DE NOTIFICACIONES -->
   <div id="toast-container" class="fixed bottom-3 right-3 z-50 flex flex-col gap-1.5 max-w-sm no-print"></div>
 
-  <!-- POP-UP MODAL BLOQUEANTE: ERRORES Y ALERTAS CRÍTICAS (z-[100]) -->
+  <!-- POP-UP MODAL BLOQUEANTE: ERRORES Y ALERTAS (AMARILLO = ALERTA, ROJO = FALLO CRÍTICO) (z-[100]) -->
   <div id="modal-emergency-alert" role="dialog" aria-modal="true" aria-labelledby="ep-title" class="hidden fixed inset-0 bg-slate-950/85 backdrop-blur-md z-[100] flex items-center justify-center p-4 pointer-events-auto">
-    <div class="bg-white rounded-2xl shadow-2xl border-2 border-red-600 max-w-2xl w-full overflow-hidden animate-[fadeIn_0.15s_ease-out]">
-      <!-- Cabecera Crítica con Código de Error y Botón Cierre -->
-      <div class="emergency-header-anim text-white px-5 py-3.5 flex items-center justify-between gap-3">
+    <div id="ep-modal-box" class="bg-white rounded-2xl shadow-2xl border-2 border-red-600 max-w-2xl w-full overflow-hidden animate-[fadeIn_0.15s_ease-out]">
+      <!-- Cabecera Dinámica (Roja para Fallo Crítico, Amarilla para Alerta) -->
+      <div id="ep-header-bar" class="emergency-header-anim text-white px-5 py-3.5 flex items-center justify-between gap-3">
         <div class="flex items-center gap-3 min-w-0">
-          <div class="p-2 bg-white/20 rounded-xl shrink-0">
-            <svg class="w-6 h-6 text-white" fill="none" stroke="currentColor" stroke-width="2.5" viewBox="0 0 24 24">
+          <div id="ep-icon-box" class="p-2 bg-white/20 rounded-xl shrink-0">
+            <svg class="w-6 h-6" fill="none" stroke="currentColor" stroke-width="2.5" viewBox="0 0 24 24">
               <path stroke-linecap="round" stroke-linejoin="round" d="M12 9v2m0 4h.01m-6.938 4h13.856c1.54 0 2.502-1.667 1.732-3L13.732 4c-.77-1.333-2.694-1.333-3.464 0L3.34 16c-.77 1.333.192 3 1.732 3z"/>
             </svg>
           </div>
           <div class="min-w-0">
             <div class="flex flex-wrap items-center gap-2">
-              <span class="px-2 py-0.5 bg-white text-red-700 text-[10px] font-black rounded uppercase tracking-wider">BLOQUEO DE SEGURIDAD</span>
+              <span id="ep-level-badge" class="px-2 py-0.5 bg-white text-red-700 text-[10px] font-black rounded uppercase tracking-wider">FALLO CRÍTICO</span>
               <span id="ep-code-badge" class="px-2.5 py-0.5 bg-slate-950 text-amber-300 font-mono text-xs font-extrabold rounded border border-amber-400/50">ERR-000</span>
-              <span id="ep-status-pill" class="px-2 py-0.5 bg-red-950/80 text-white text-[10px] font-bold rounded">ACTIVA</span>
+              <span id="ep-status-pill" class="px-2 py-0.5 bg-black/30 text-white text-[10px] font-bold rounded">ACTIVA</span>
             </div>
             <h3 id="ep-title" class="font-extrabold text-base sm:text-lg tracking-tight truncate mt-1"></h3>
           </div>
         </div>
-        <button type="button" aria-label="Cerrar pop-up y desbloquear interfaz" onclick="closeEmergencyPopup()" class="w-9 h-9 rounded-xl bg-red-950/70 hover:bg-red-950 text-white font-extrabold text-base flex items-center justify-center shrink-0 border border-white/20">
+        <button id="ep-close-x" type="button" aria-label="Cerrar pop-up y desbloquear interfaz" onclick="closeEmergencyPopup()" class="w-9 h-9 rounded-xl bg-black/30 hover:bg-black/50 text-white font-extrabold text-base flex items-center justify-center shrink-0 border border-white/20">
           ✕
         </button>
       </div>
@@ -531,8 +547,8 @@
         </div>
 
         <!-- Motivo del Error -->
-        <div class="p-3 rounded-xl bg-red-50 border border-red-200">
-          <div class="text-[10px] font-black uppercase tracking-wider text-red-700 mb-0.5">Motivo del Error</div>
+        <div id="ep-reason-box" class="p-3 rounded-xl bg-red-50 border border-red-200">
+          <div id="ep-reason-label" class="text-[10px] font-black uppercase tracking-wider text-red-700 mb-0.5">Motivo del Error</div>
           <p id="ep-details" class="text-slate-900 font-bold text-xs sm:text-sm leading-snug"></p>
         </div>
 
@@ -543,8 +559,8 @@
         </div>
 
         <!-- Recomendación Operativa -->
-        <div class="p-3 rounded-xl bg-amber-50 border border-amber-300 text-amber-950">
-          <div class="flex items-center gap-1.5 text-[10px] font-black uppercase tracking-wider text-amber-800 mb-0.5">
+        <div class="p-3 rounded-xl bg-emerald-50 border border-emerald-300 text-emerald-950">
+          <div class="flex items-center gap-1.5 text-[10px] font-black uppercase tracking-wider text-emerald-800 mb-0.5">
             <span>💡 Recomendación Operativa</span>
           </div>
           <p id="ep-rec" class="font-bold text-xs sm:text-sm leading-snug"></p>
@@ -557,7 +573,7 @@
           </button>
 
           <div class="flex flex-wrap items-center gap-2 ml-auto">
-            <button type="button" id="ep-btn-attend" class="touch-btn px-3.5 py-2 bg-amber-500 hover:bg-amber-400 text-slate-950 font-extrabold text-xs rounded-xl shadow">
+            <button type="button" id="ep-btn-attend" class="touch-btn px-3.5 py-2 bg-amber-400 hover:bg-amber-500 text-slate-950 font-extrabold text-xs rounded-xl shadow">
               Marcar En Atención
             </button>
             <button type="button" onclick="closeEmergencyPopup()" class="touch-btn px-4 py-2 bg-slate-900 hover:bg-slate-800 text-white font-extrabold text-xs rounded-xl shadow">
@@ -887,6 +903,7 @@
           cropSummary: 'Sec. A: Tomate Pera · Sec. B: Tomate Cherry',
           tempIntC: 21.5,
           humIntPct: 72,
+          radiationBaseWm2: 520,
           radiationWm2: 450,
           radiationCritWm2: 750,
           optTempC: [18, 26],
@@ -912,6 +929,7 @@
           cropSummary: 'Sec. A: Pimiento California · Sec. B: Pimiento Italiano',
           tempIntC: 20.8,
           humIntPct: 65,
+          radiationBaseWm2: 480,
           radiationWm2: 480,
           radiationCritWm2: 750,
           optTempC: [20, 26],
@@ -937,6 +955,7 @@
           cropSummary: 'Sec. A: Pepino Holandés · Sec. B: Berenjena',
           tempIntC: 24.0,
           humIntPct: 65,
+          radiationBaseWm2: 540,
           radiationWm2: 410,
           radiationCritWm2: 750,
           optTempC: [19, 27],
@@ -958,6 +977,8 @@
         }
       ],
       waterCutActive: false,
+      liveSimRunning: true,
+      simTickCount: 0,
       // Registro histórico acumulado de errores para el análisis Top 5 y exportación
       errorHistoryStats: [
         { code: 'ERR-SN03', label: 'Error Sensor Humedad', count: 14 },
@@ -1068,6 +1089,101 @@
 
     let historyChartInstance = null;
     let topErrorsChartInstance = null;
+    let liveSimulationTimer = null;
+
+    // =========================================================================
+    // 2B. MOTOR DE SIMULACIÓN EN TIEMPO REAL SEGÚN ACTUADORES Y ENTORNO
+    // =========================================================================
+    function stepGreenhousePhysics() {
+      state.simTickCount += 1;
+      const extT = state.exterior.tempC;
+      const extH = state.exterior.humidity;
+
+      state.greenhouses.forEach((gh, idx) => {
+        // 1. Radiación solar efectiva atenuada por mallas de sombreo (screensPct)
+        const solarWave = Math.sin((state.simTickCount + idx * 2) * 0.35) * 14;
+        const rawSolar = Math.max(120, gh.radiationBaseWm2 + solarWave);
+        const shadeFactor = 1 - (gh.screensPct / 100) * 0.55;
+        gh.radiationWm2 = Math.round(rawSolar * shadeFactor);
+
+        // 2. Evolución de Temperatura Interior según Calefacción, Ventanas y Mallas
+        const passiveEq = extT + (gh.radiationWm2 / 145);
+        const passiveDrift = (passiveEq - gh.tempIntC) * 0.03;
+        const heatGain = gh.heatingOn ? 0.32 : 0;
+        const ventCooling = (gh.windowsPct / 100) * ((extT - gh.tempIntC) * 0.09);
+
+        let nextTemp = gh.tempIntC + passiveDrift + heatGain + ventCooling;
+        nextTemp = Math.max(-2.0, Math.min(42.0, nextTemp));
+        gh.tempIntC = Number(nextTemp.toFixed(1));
+
+        // 3. Evolución de Humedad del Suelo (Sectores A, B, C) según Bombas + Válvulas
+        const hasWaterSupply = !state.waterCutActive && ((gh.pumpB1On && gh.pumpB1Status === 'OK') || gh.pumpB2On);
+        const activeValvesCount = (gh.valveV1Open ? 1 : 0) + (gh.valveV2Open ? 1 : 0);
+        const isIrrigating = hasWaterSupply && activeValvesCount > 0;
+
+        const evapLoss = 0.14 + Math.max(0, (gh.tempIntC - 20) * 0.015);
+        const irrigationGain = isIrrigating ? (0.45 + activeValvesCount * 0.25) : 0;
+
+        gh.sectors.forEach((sec) => {
+          const deltaSoil = irrigationGain - evapLoss;
+          const nextSoil = Math.max(18, Math.min(90, sec.soilPct + deltaSoil));
+          sec.soilPct = Number(nextSoil.toFixed(1));
+          sec.irrigationOn = isIrrigating;
+        });
+
+        // 4. Evolución de Humedad Interior según Ventanas, Riego y Calefacción
+        const ventHumExchange = (gh.windowsPct / 100) * ((extH - gh.humIntPct) * 0.07);
+        const mistGain = isIrrigating ? 0.25 : 0;
+        const heatDry = gh.heatingOn ? -0.22 : 0.05;
+        const nextHum = Math.max(30, Math.min(96, gh.humIntPct + ventHumExchange + mistGain + heatDry));
+        gh.humIntPct = Math.round(nextHum);
+      });
+
+      // Actualizar serie histórica periódicamente cada 5 ciclos (~10s)
+      if (state.simTickCount % 5 === 0) {
+        const nowStr = new Date().toLocaleTimeString('es-ES', { hour: '2-digit', minute: '2-digit', second: '2-digit' });
+        const avgSoil = Math.round(
+          state.greenhouses.reduce((sum, g) => sum + g.sectors[0].soilPct, 0) / state.greenhouses.length
+        );
+        state.historySeries.push({
+          label: nowStr,
+          gh1: state.greenhouses[0].tempIntC,
+          gh2: state.greenhouses[1].tempIntC,
+          gh3: state.greenhouses[2].tempIntC,
+          ext: state.exterior.tempC,
+          soil: avgSoil
+        });
+        if (state.historySeries.length > 12) {
+          state.historySeries.shift();
+        }
+      }
+
+      // Refrescar vista activa sin interrumpir interacción del usuario
+      if (!state.emergencyPopupOpen && !state.simDropdownOpen) {
+        if (state.view === 'nexo' || state.view === 'supervision') {
+          render();
+        } else if (state.view === 'control') {
+          // Actualizar solo las temperaturas de cabecera en Control Manual para no cortar arrastre de sliders
+          state.greenhouses.forEach((gh) => {
+            const badge = document.getElementById(`ctrl-temp-badge-${gh.id}`);
+            if (badge) badge.textContent = fmtTemp(gh.tempIntC);
+          });
+        } else if (state.view === 'historico' && state.simTickCount % 5 === 0) {
+          renderHistoryChart();
+        }
+      }
+    }
+
+    function toggleLiveSimulation() {
+      state.liveSimRunning = !state.liveSimRunning;
+      showToast(
+        state.liveSimRunning
+          ? 'Simulación dinámica en tiempo real ACTIVADA.'
+          : 'Simulación dinámica PAUSADA.',
+        'info'
+      );
+      render();
+    }
 
     // =========================================================================
     // 3. AUTOAJUSTE DE ESCALA AL ALTO Y ANCHO DE LA PANTALLA (SIN SCROLL)
@@ -1418,16 +1534,16 @@
           ghId: gh.id,
           ghName: gh.name,
           sectorName: 'Sector A',
-          type: 'Riesgo de Helada',
+          type: 'Fallo Crítico · Riesgo de Helada',
           reason: `Temperatura interior crítica en ${fmtTemp(gh.tempIntC)} por debajo del umbral de seguridad (${fmtTemp(gh.frostThresholdC)}).`,
           rootCause: 'Descenso brusco de temperatura nocturna con ventanas cenitales abiertas (50%) y calefacción apagada.',
           severity: 'Crítica',
           status: 'Activa',
           recommendation: 'Activar calefacción de emergencia inmediatamente y cerrar ventanas cenitales al 0%.',
           quickActionType: 'heat_gh2',
-          quickActionLabel: '🔥 Activar Calefacción y Cerrar Ventanas'
+          quickActionLabel: 'Activar Calefacción y Cerrar Ventanas'
         };
-        incrementErrorStat('ERR-TH01', 'Alerta Helada / Frío');
+        incrementErrorStat('ERR-TH01', 'Fallo Helada / Frío');
       } else if (type === 'bomba') {
         const gh = state.greenhouses[0];
         gh.pumpB1Status = 'AVERÍA';
@@ -1440,14 +1556,14 @@
           ghId: gh.id,
           ghName: gh.name,
           sectorName: 'Riego Principal',
-          type: 'Avería Bomba B1',
+          type: 'Fallo Crítico · Avería Bomba B1',
           reason: 'Bomba principal B1 sin retorno de presión tras orden de arranque en Invernadero 1.',
           rootCause: 'Disparo del relé magnetotérmico por sobrecorriente o cavitación en impulsión de Bomba B1.',
           severity: 'Crítica',
           status: 'Activa',
           recommendation: 'Conmutar a línea de respaldo (Bomba B2) y avisar al técnico electromecánico.',
           quickActionType: 'pump_b2_gh1',
-          quickActionLabel: '⚙️ Conmutar a Bomba B2 (Respaldo)'
+          quickActionLabel: 'Conmutar a Bomba B2 (Respaldo)'
         };
         incrementErrorStat('ERR-PM02', 'Avería Bomba Riego');
       } else if (type === 'sensor') {
@@ -1461,16 +1577,16 @@
           ghId: gh.id,
           ghName: gh.name,
           sectorName: 'Sector B',
-          type: 'Fallo Sensor Suelo',
-          reason: 'Caída brusca e incoherente de humedad de sustrato al 24% en Sector B.',
-          rootCause: 'Pérdida de continuidad en bus RS-485 / oxidación en sonda capacitiva del Sector B.',
-          severity: 'Alta',
+          type: 'Alerta · Desviación Sensor Suelo',
+          reason: 'Lectura anómala de humedad de sustrato al 24% en Sector B.',
+          rootCause: 'Pérdida parcial de continuidad en bus RS-485 o sonda capacitiva descalibrada en Sector B.',
+          severity: 'Alerta',
           status: 'Activa',
           recommendation: 'Llamar a técnico de instrumentación para revisar cableado y validar humedad con sonda portátil.',
           quickActionType: null,
           quickActionLabel: ''
         };
-        incrementErrorStat('ERR-SN03', 'Error Sensor Humedad');
+        incrementErrorStat('ERR-SN03', 'Alerta Sensor Humedad');
       } else if (type === 'agua') {
         state.waterCutActive = true;
         state.greenhouses.forEach((g) => {
@@ -1485,7 +1601,7 @@
           ghId: 'all',
           ghName: 'General Finca',
           sectorName: 'Acometida Principal',
-          type: 'Corte General de Agua',
+          type: 'Fallo Crítico · Corte General de Agua',
           reason: 'Presostato de cabecera sin presión: Bomba B1 bloqueada automáticamente por seguridad (RF-69).',
           rootCause: 'Cierre de válvula general de red o nivel mínimo crítico en balsa de riego.',
           severity: 'Crítica',
@@ -1504,7 +1620,7 @@
           acknowledged: false,
           attended: false
         };
-        playAlarmSound('emergency');
+        playAlarmSound(incident.severity === 'Crítica' ? 'emergency' : 'alert');
         render();
         openEmergencyPopup();
       }
@@ -1539,8 +1655,20 @@
         return;
       }
 
-      if (btnHeaderAlert) btnHeaderAlert.classList.remove('hidden');
+      const isCritical = em.severity === 'Crítica';
 
+      if (btnHeaderAlert) {
+        btnHeaderAlert.classList.remove('hidden');
+        btnHeaderAlert.className = isCritical
+          ? 'px-2 py-1 rounded-lg bg-red-600 hover:bg-red-500 text-white text-[11px] font-extrabold flex items-center gap-1 shadow animate-pulse'
+          : 'px-2 py-1 rounded-lg bg-amber-400 hover:bg-amber-300 text-slate-950 text-[11px] font-extrabold flex items-center gap-1 shadow animate-pulse';
+      }
+
+      const modalBox = document.getElementById('ep-modal-box');
+      const headerBar = document.getElementById('ep-header-bar');
+      const levelBadge = document.getElementById('ep-level-badge');
+      const reasonBox = document.getElementById('ep-reason-box');
+      const reasonLabel = document.getElementById('ep-reason-label');
       const pill = document.getElementById('ep-status-pill');
       const codeBadge = document.getElementById('ep-code-badge');
       const title = document.getElementById('ep-title');
@@ -1550,6 +1678,29 @@
       const rec = document.getElementById('ep-rec');
       const btnAttend = document.getElementById('ep-btn-attend');
       const btnQuick = document.getElementById('ep-btn-quick-action');
+
+      if (modalBox) {
+        modalBox.className = `bg-white rounded-2xl shadow-2xl border-2 ${isCritical ? 'border-red-600' : 'border-amber-500'} max-w-2xl w-full overflow-hidden`;
+      }
+      if (headerBar) {
+        headerBar.className = isCritical
+          ? 'emergency-header-anim text-white px-5 py-3.5 flex items-center justify-between gap-3'
+          : 'warning-header-anim text-slate-950 px-5 py-3.5 flex items-center justify-between gap-3';
+      }
+      if (levelBadge) {
+        levelBadge.textContent = isCritical ? 'FALLO IMPORTANTE / CRÍTICO' : 'ALERTA PREVENTIVA';
+        levelBadge.className = isCritical
+          ? 'px-2 py-0.5 bg-white text-red-700 text-[10px] font-black rounded uppercase tracking-wider'
+          : 'px-2 py-0.5 bg-slate-950 text-amber-300 text-[10px] font-black rounded uppercase tracking-wider';
+      }
+      if (reasonBox) {
+        reasonBox.className = isCritical
+          ? 'p-3 rounded-xl bg-red-50 border border-red-200'
+          : 'p-3 rounded-xl bg-amber-50 border border-amber-300';
+      }
+      if (reasonLabel) {
+        reasonLabel.className = `text-[10px] font-black uppercase tracking-wider ${isCritical ? 'text-red-700' : 'text-amber-800'} mb-0.5`;
+      }
 
       if (pill) {
         pill.textContent = em.attended ? 'EN ATENCIÓN' : 'ACTIVA';
@@ -1578,7 +1729,7 @@
           em.status = 'En Atención';
           const targetInc = state.incidents.find((i) => i.id === em.id);
           if (targetInc) targetInc.status = 'En Atención';
-          showToast(`Alerta ${em.code} marcada como EN ATENCIÓN.`, 'warning');
+          showToast(`Aviso ${em.code} marcado como EN ATENCIÓN.`, 'warning');
           render();
           renderEmergencyPopup();
         };
@@ -1586,7 +1737,7 @@
     }
 
     // =========================================================================
-    // 8. COMPONENTES VISUALES: TEMPERATURA GRANDE Y ACTUADORES CON ESTADO CLARO
+    // 8. COMPONENTES VISUALES: TEMPERATURA GRANDE Y ACTUADORES (VERDE / GRIS)
     // =========================================================================
     function renderTicks(count = 15) {
       let html = '';
@@ -1595,21 +1746,23 @@
     }
 
     function getTempVisualTheme(gh) {
+      // Fallo importante por helada -> Rojo
       if (gh.tempIntC <= gh.frostThresholdC) {
         return {
-          boxCls: 'bg-blue-50 border-blue-400 ring-1 ring-blue-300',
-          valCls: 'text-blue-800',
-          badgeCls: 'bg-blue-700 text-white',
-          badgeLabel: 'RIESGO HELADA',
+          boxCls: 'bg-red-50 border-red-400 ring-1 ring-red-300',
+          valCls: 'text-red-800',
+          badgeCls: 'bg-red-600 text-white',
+          badgeLabel: 'FALLO HELADA',
           barCls: 'frost'
         };
       }
+      // Alerta por temperatura fuera de rango óptimo -> Amarillo
       if (gh.tempIntC < gh.optTempC[0]) {
         return {
-          boxCls: 'bg-sky-50 border-sky-300',
-          valCls: 'text-sky-900',
-          badgeCls: 'bg-sky-700 text-white',
-          badgeLabel: 'BAJA',
+          boxCls: 'bg-amber-50 border-amber-400',
+          valCls: 'text-amber-900',
+          badgeCls: 'bg-amber-400 text-slate-950',
+          badgeLabel: 'ALERTA BAJA',
           barCls: 'frost'
         };
       }
@@ -1617,8 +1770,8 @@
         return {
           boxCls: 'bg-amber-50 border-amber-400',
           valCls: 'text-amber-900',
-          badgeCls: 'bg-amber-600 text-white',
-          badgeLabel: 'ALTA',
+          badgeCls: 'bg-amber-400 text-slate-950',
+          badgeLabel: 'ALERTA ALTA',
           barCls: 'warm'
         };
       }
@@ -1632,84 +1785,56 @@
     }
 
     function renderActuatorBadges(gh) {
+      // Regla estricta: Verde si activo/encendido/abierto (>0%), Gris apagado si OFF/cerrado (0%).
+      // Solo rojo si hay avería crítica de hardware en Bomba B1.
+      const activeStyle = {
+        cls: 'bg-emerald-50 border-emerald-300 text-emerald-900',
+        dot: 'bg-emerald-500'
+      };
+      const offStyle = {
+        cls: 'bg-slate-100 border-slate-200 text-slate-500',
+        dot: 'bg-slate-400'
+      };
+      const faultStyle = {
+        cls: 'bg-red-100 border-red-400 text-red-900',
+        dot: 'bg-red-600 animate-ping'
+      };
+
       // Bomba B1
       const b1Fault = state.waterCutActive || gh.pumpB1Status !== 'OK';
       const b1Badge = b1Fault
-        ? {
-            cls: 'bg-red-100 border-red-400 text-red-900',
-            dot: 'bg-red-600 animate-ping',
-            text: state.waterCutActive ? 'BLOQ. RF-69' : 'AVERÍA'
-          }
+        ? { ...faultStyle, text: state.waterCutActive ? 'BLOQ. RF-69' : 'AVERÍA' }
         : gh.pumpB1On
-        ? {
-            cls: 'bg-emerald-100 border-emerald-400 text-emerald-950',
-            dot: 'bg-emerald-600',
-            text: 'ON · ACTIVA'
-          }
-        : {
-            cls: 'bg-slate-100 border-slate-300 text-slate-600',
-            dot: 'bg-slate-400',
-            text: 'OFF · PARADA'
-          };
+        ? { ...activeStyle, text: 'ON' }
+        : { ...offStyle, text: 'OFF' };
 
       // Válvulas
       const valvesOpen = gh.valveV1Open || gh.valveV2Open;
       const vBadge = valvesOpen
         ? {
-            cls: 'bg-emerald-100 border-emerald-400 text-emerald-950',
-            dot: 'bg-emerald-600',
+            ...activeStyle,
             text: `ABIERTAS (${gh.valveV1Open ? 'V1' : ''}${gh.valveV1Open && gh.valveV2Open ? '+' : ''}${gh.valveV2Open ? 'V2' : ''})`
           }
-        : {
-            cls: 'bg-slate-100 border-slate-300 text-slate-600',
-            dot: 'bg-slate-400',
-            text: 'CERRADAS'
-          };
+        : { ...offStyle, text: 'CERRADAS' };
 
       // Calefacción
       const hBadge = gh.heatingOn
-        ? {
-            cls: 'bg-orange-100 border-orange-400 text-orange-950',
-            dot: 'bg-orange-600 animate-pulse',
-            text: 'ON · CALOR'
-          }
-        : {
-            cls: 'bg-slate-100 border-slate-300 text-slate-600',
-            dot: 'bg-slate-400',
-            text: 'OFF'
-          };
+        ? { ...activeStyle, text: 'ON' }
+        : { ...offStyle, text: 'OFF' };
 
       // Ventanas cenitales
-      const winActive = gh.windowsPct > 0;
-      const wBadge = winActive
-        ? {
-            cls: 'bg-sky-100 border-sky-400 text-sky-950',
-            dot: 'bg-sky-600',
-            text: `ABIERTAS ${gh.windowsPct}%`
-          }
-        : {
-            cls: 'bg-slate-100 border-slate-300 text-slate-600',
-            dot: 'bg-slate-400',
-            text: 'CERRADAS 0%'
-          };
+      const wBadge = gh.windowsPct > 0
+        ? { ...activeStyle, text: `ABIERTAS ${gh.windowsPct}%` }
+        : { ...offStyle, text: 'CERRADAS 0%' };
 
       // Mallas de sombreo
-      const scrActive = gh.screensPct > 0;
-      const sBadge = scrActive
-        ? {
-            cls: 'bg-amber-100 border-amber-400 text-amber-950',
-            dot: 'bg-amber-600',
-            text: `DESPLEG. ${gh.screensPct}%`
-          }
-        : {
-            cls: 'bg-slate-100 border-slate-300 text-slate-600',
-            dot: 'bg-slate-400',
-            text: 'RECOG. 0%'
-          };
+      const sBadge = gh.screensPct > 0
+        ? { ...activeStyle, text: `DESPLEG. ${gh.screensPct}%` }
+        : { ...offStyle, text: 'RECOG. 0%' };
 
       const pillHtml = (title, b) => `
         <div class="px-2 py-1 rounded-lg border ${b.cls} flex items-center justify-between gap-1.5 text-[10px]">
-          <span class="font-bold opacity-80 truncate">${title}</span>
+          <span class="font-bold truncate">${title}</span>
           <span class="inline-flex items-center gap-1 font-extrabold whitespace-nowrap">
             <span class="w-2 h-2 rounded-full ${b.dot} shrink-0"></span>
             <span>${b.text}</span>
@@ -1831,14 +1956,30 @@
     }
 
     function renderGreenhouseCard(gh) {
-      const hasCritical = gh.pumpB1Status !== 'OK' || gh.tempIntC <= gh.frostThresholdC || state.waterCutActive;
-      const headerCls = hasCritical
+      const hasCriticalFault = gh.pumpB1Status !== 'OK' || gh.tempIntC <= gh.frostThresholdC || state.waterCutActive;
+      const hasModerateAlert = !hasCriticalFault && (
+        gh.tempIntC < gh.optTempC[0] ||
+        gh.tempIntC > gh.optTempC[1] ||
+        gh.sectors.some((s) => s.soilPct < 45)
+      );
+
+      const headerCls = hasCriticalFault
         ? 'bg-red-50 border-red-200'
+        : hasModerateAlert
+        ? 'bg-amber-50 border-amber-300'
         : 'bg-emerald-50/70 border-emerald-100';
-      const badgeCls = hasCritical
+
+      const badgeCls = hasCriticalFault
         ? 'bg-red-600 text-white animate-pulse'
+        : hasModerateAlert
+        ? 'bg-amber-400 text-slate-950'
         : 'bg-emerald-700 text-white';
-      const badgeText = hasCritical ? 'ALERTA' : 'OK / NORMAL';
+
+      const badgeText = hasCriticalFault
+        ? 'FALLO CRÍTICO'
+        : hasModerateAlert
+        ? 'ALERTA'
+        : 'OK / NORMAL';
 
       return `
         <article class="scada-card bg-white rounded-xl border border-slate-200 shadow-xs overflow-hidden flex flex-col h-full">
@@ -1888,26 +2029,32 @@
             </div>
 
             <div class="flex items-center gap-2">
+              <!-- Indicador de Simulación Dinámica en Tiempo Real -->
+              <button type="button" onclick="toggleLiveSimulation()" title="Pausar o reanudar actualización física en vivo según actuadores" class="px-2.5 py-1.5 rounded-xl border text-xs font-extrabold flex items-center gap-1.5 ${state.liveSimRunning ? 'bg-emerald-50 border-emerald-300 text-emerald-900' : 'bg-slate-100 border-slate-300 text-slate-600'}">
+                <span class="w-2 h-2 rounded-full ${state.liveSimRunning ? 'bg-emerald-500 animate-ping' : 'bg-slate-400'}"></span>
+                <span>${state.liveSimRunning ? 'Simulación Viva' : 'Pausada'}</span>
+              </button>
+
               <!-- Desplegable Simulador de Fallos integrado dentro de la pantalla -->
               <div class="relative">
-                <button type="button" onclick="toggleSimDropdown(event)" class="px-3 py-1.5 rounded-xl bg-amber-600 hover:bg-amber-500 text-white text-xs font-extrabold flex items-center gap-1.5 shadow-xs">
+                <button type="button" onclick="toggleSimDropdown(event)" class="px-3 py-1.5 rounded-xl bg-amber-400 hover:bg-amber-300 text-slate-950 text-xs font-extrabold flex items-center gap-1.5 shadow-xs">
                   <svg class="w-3.5 h-3.5" fill="none" stroke="currentColor" stroke-width="2.2" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" d="M13 10V3L4 14h7v7l9-11h-7z"/></svg>
                   <span>${tr('simFaults')}</span>
                   <svg class="w-3.5 h-3.5" fill="none" stroke="currentColor" stroke-width="2.2" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" d="M19 9l-7 7-7-7"/></svg>
                 </button>
                 <div id="nexo-sim-menu" onclick="event.stopPropagation()" class="${state.simDropdownOpen ? '' : 'hidden'} absolute right-0 mt-1.5 w-80 bg-white text-slate-900 rounded-xl shadow-2xl border border-slate-200 p-1.5 z-30">
-                  <div class="px-2 py-1 text-[10px] font-bold uppercase tracking-wider text-slate-500 border-b border-slate-100">Simular Escenario de Fallo</div>
+                  <div class="px-2 py-1 text-[10px] font-bold uppercase tracking-wider text-slate-500 border-b border-slate-100">Simular Escenario de Fallo / Alerta</div>
                   <button type="button" onclick="simulateFault('helada')" class="w-full text-left px-2.5 py-1.5 rounded-lg hover:bg-red-50 text-xs font-semibold text-red-700 flex items-center justify-between gap-2 mt-0.5">
-                    <span>❄️ Helada (Inv. 2 - Sector A)</span>
+                    <span>❄️ Fallo Helada (Inv. 2 - Sector A)</span>
                     <span class="font-mono text-[10px] font-bold bg-red-100 px-1.5 rounded">ERR-TH01</span>
                   </button>
                   <button type="button" onclick="simulateFault('bomba')" class="w-full text-left px-2.5 py-1.5 rounded-lg hover:bg-red-50 text-xs font-semibold text-red-700 flex items-center justify-between gap-2">
                     <span>⚙️ Avería Bomba B1 (Inv. 1)</span>
                     <span class="font-mono text-[10px] font-bold bg-red-100 px-1.5 rounded">ERR-PM02</span>
                   </button>
-                  <button type="button" onclick="simulateFault('sensor')" class="w-full text-left px-2.5 py-1.5 rounded-lg hover:bg-amber-50 text-xs font-semibold text-amber-700 flex items-center justify-between gap-2">
-                    <span>📡 Sensor Sin Datos (Inv. 3 - Sec. B)</span>
-                    <span class="font-mono text-[10px] font-bold bg-amber-100 px-1.5 rounded">ERR-SN03</span>
+                  <button type="button" onclick="simulateFault('sensor')" class="w-full text-left px-2.5 py-1.5 rounded-lg hover:bg-amber-50 text-xs font-semibold text-amber-800 flex items-center justify-between gap-2">
+                    <span>📡 Alerta Sensor Suelo (Inv. 3 - Sec. B)</span>
+                    <span class="font-mono text-[10px] font-bold bg-amber-200 text-slate-950 px-1.5 rounded">ERR-SN03</span>
                   </button>
                   <button type="button" onclick="simulateFault('agua')" class="w-full text-left px-2.5 py-1.5 rounded-lg hover:bg-red-50 text-xs font-semibold text-red-700 flex items-center justify-between gap-2">
                     <span>💧 Corte General de Agua</span>
@@ -1996,7 +2143,22 @@
       gh[field] = pct;
 
       const pctBadge = document.getElementById(`pct-val-${ghId}-${field}`);
-      if (pctBadge) pctBadge.textContent = `${pct}%`;
+      if (pctBadge) {
+        pctBadge.textContent = `${pct}%`;
+        pctBadge.className = pct > 0
+          ? 'px-1.5 py-0.2 rounded bg-emerald-50 border border-emerald-300 text-emerald-900 font-extrabold tabular-nums'
+          : 'px-1.5 py-0.2 rounded bg-slate-100 border border-slate-300 text-slate-600 font-extrabold tabular-nums';
+      }
+
+      const dotEl = document.getElementById(`pct-dot-${ghId}-${field}`);
+      if (dotEl) {
+        dotEl.className = `w-2 h-2 rounded-full ${pct > 0 ? 'bg-emerald-500' : 'bg-slate-400'}`;
+      }
+
+      const statusWrap = document.getElementById(`pct-status-wrap-${ghId}-${field}`);
+      if (statusWrap) {
+        statusWrap.className = `font-bold ${pct > 0 ? 'text-emerald-700' : 'text-slate-500'}`;
+      }
 
       const statusText = document.getElementById(`pct-status-${ghId}-${field}`);
       if (statusText) {
@@ -2063,7 +2225,8 @@
 
     function renderGreenhouseManualCard(gh) {
       const b1Blocked = state.waterCutActive || gh.pumpB1Status !== 'OK';
-      const b1Label = state.waterCutActive ? 'BLOQUEADA (RF-69)' : (gh.pumpB1On ? 'ENCENDIDA' : gh.pumpB1Status);
+      const b1Active = gh.pumpB1On && !b1Blocked;
+      const b1Label = state.waterCutActive ? 'BLOQUEADA (RF-69)' : (b1Active ? 'ENCENDIDA' : gh.pumpB1Status === 'OK' ? 'APAGADA' : gh.pumpB1Status);
       const b2Label = gh.pumpB2On ? 'ENCENDIDA' : 'APAGADA';
       const v1Label = gh.valveV1Open ? 'ABIERTA' : 'CERRADA';
       const v2Label = gh.valveV2Open ? 'ABIERTA' : 'CERRADA';
@@ -2078,45 +2241,45 @@
               <h3 class="text-xs sm:text-sm font-extrabold text-slate-900 truncate">${gh.name}</h3>
               <p class="text-[10px] text-slate-600 truncate">${gh.cropSummary}</p>
             </div>
-            <span class="px-2.5 py-0.5 rounded-lg text-sm font-black bg-emerald-700 text-white tabular-nums shrink-0">
+            <span id="ctrl-temp-badge-${gh.id}" class="px-2.5 py-0.5 rounded-lg text-sm font-black bg-emerald-700 text-white tabular-nums shrink-0">
               ${fmtTemp(gh.tempIntC)}
             </span>
           </div>
 
           <div class="p-2.5 space-y-2 flex-1">
-            <!-- Grupo 1: Bombas B1 y B2 -->
+            <!-- Grupo 1: Bombas B1 y B2 (Verde ON / Gris OFF) -->
             <div class="manual-group-box">
               <div class="manual-row flex flex-wrap items-center justify-between gap-1.5">
                 <div class="text-[11px] font-extrabold text-slate-800 flex items-center gap-1.5">
-                  <span class="w-2 h-2 rounded-full ${b1Blocked ? 'bg-red-600' : (gh.pumpB1On ? 'bg-emerald-600' : 'bg-slate-400')}"></span>
-                  <span>Bomba B1 <span class="font-bold ${b1Blocked ? 'text-red-700' : (gh.pumpB1On ? 'text-emerald-700' : 'text-slate-600')}">(${b1Label})</span></span>
+                  <span class="w-2 h-2 rounded-full ${b1Blocked ? 'bg-red-600' : (b1Active ? 'bg-emerald-500' : 'bg-slate-400')}"></span>
+                  <span>Bomba B1 <span class="font-bold ${b1Blocked ? 'text-red-700' : (b1Active ? 'text-emerald-700' : 'text-slate-500')}">(${b1Label})</span></span>
                 </div>
                 <div class="flex items-center gap-1">
-                  <button type="button" ${b1Blocked ? 'disabled' : ''} onclick="setPumpState('${gh.id}', 1, true)" class="manual-radio-pill ${gh.pumpB1On && !b1Blocked ? 'active' : ''} ${b1Blocked ? 'disabled' : ''}">
-                    <span>${gh.pumpB1On && !b1Blocked ? '◉' : '○'}</span>
+                  <button type="button" ${b1Blocked ? 'disabled' : ''} onclick="setPumpState('${gh.id}', 1, true)" class="manual-radio-pill ${b1Active ? 'active-on' : ''} ${b1Blocked ? 'disabled' : ''}">
+                    <span>${b1Active ? '◉' : '○'}</span>
                     <span>ON</span>
                   </button>
-                  <button type="button" onclick="setPumpState('${gh.id}', 1, false)" class="manual-radio-pill ${!gh.pumpB1On || b1Blocked ? 'active' : ''}">
-                    <span>${!gh.pumpB1On || b1Blocked ? '◉' : '○'}</span>
+                  <button type="button" onclick="setPumpState('${gh.id}', 1, false)" class="manual-radio-pill ${!b1Active ? 'active-off' : ''}">
+                    <span>${!b1Active ? '◉' : '○'}</span>
                     <span>OFF</span>
                   </button>
                 </div>
-                <div class="w-full text-[10px] font-semibold ${state.waterCutActive ? 'text-amber-800 font-bold' : 'text-slate-500'}">
+                <div class="w-full text-[10px] font-semibold ${state.waterCutActive ? 'text-red-700 font-bold' : 'text-slate-500'}">
                   [Bloqueado si hay corte de agua (RF-69)]
                 </div>
               </div>
 
               <div class="manual-row flex flex-wrap items-center justify-between gap-1.5">
                 <div class="text-[11px] font-extrabold text-slate-800 flex items-center gap-1.5">
-                  <span class="w-2 h-2 rounded-full ${gh.pumpB2On ? 'bg-emerald-600' : 'bg-slate-400'}"></span>
-                  <span>Bomba B2 <span class="font-bold ${gh.pumpB2On ? 'text-emerald-700' : 'text-slate-600'}">(${b2Label})</span></span>
+                  <span class="w-2 h-2 rounded-full ${gh.pumpB2On ? 'bg-emerald-500' : 'bg-slate-400'}"></span>
+                  <span>Bomba B2 <span class="font-bold ${gh.pumpB2On ? 'text-emerald-700' : 'text-slate-500'}">(${b2Label})</span></span>
                 </div>
                 <div class="flex items-center gap-1">
-                  <button type="button" onclick="setPumpState('${gh.id}', 2, true)" class="manual-radio-pill ${gh.pumpB2On ? 'active' : ''}">
+                  <button type="button" onclick="setPumpState('${gh.id}', 2, true)" class="manual-radio-pill ${gh.pumpB2On ? 'active-on' : ''}">
                     <span>${gh.pumpB2On ? '◉' : '○'}</span>
                     <span>ON</span>
                   </button>
-                  <button type="button" onclick="setPumpState('${gh.id}', 2, false)" class="manual-radio-pill ${!gh.pumpB2On ? 'active' : ''}">
+                  <button type="button" onclick="setPumpState('${gh.id}', 2, false)" class="manual-radio-pill ${!gh.pumpB2On ? 'active-off' : ''}">
                     <span>${!gh.pumpB2On ? '◉' : '○'}</span>
                     <span>OFF</span>
                   </button>
@@ -2124,19 +2287,19 @@
               </div>
             </div>
 
-            <!-- Grupo 2: Válvulas V1 y V2 -->
+            <!-- Grupo 2: Válvulas V1 y V2 (Verde ABIERTA / Gris CERRADA) -->
             <div class="manual-group-box">
               <div class="manual-row flex flex-wrap items-center justify-between gap-1.5">
                 <div class="text-[11px] font-extrabold text-slate-800 flex items-center gap-1.5">
-                  <span class="w-2 h-2 rounded-full ${gh.valveV1Open ? 'bg-emerald-600' : 'bg-slate-400'}"></span>
-                  <span>Válvula V1 <span class="font-bold ${gh.valveV1Open ? 'text-emerald-700' : 'text-slate-600'}">(${v1Label})</span></span>
+                  <span class="w-2 h-2 rounded-full ${gh.valveV1Open ? 'bg-emerald-500' : 'bg-slate-400'}"></span>
+                  <span>Válvula V1 <span class="font-bold ${gh.valveV1Open ? 'text-emerald-700' : 'text-slate-500'}">(${v1Label})</span></span>
                 </div>
                 <div class="flex items-center gap-1">
-                  <button type="button" onclick="setValveState('${gh.id}', 1, true)" class="manual-radio-pill ${gh.valveV1Open ? 'active' : ''}">
+                  <button type="button" onclick="setValveState('${gh.id}', 1, true)" class="manual-radio-pill ${gh.valveV1Open ? 'active-on' : ''}">
                     <span>${gh.valveV1Open ? '◉' : '○'}</span>
                     <span>ABIERTA</span>
                   </button>
-                  <button type="button" onclick="setValveState('${gh.id}', 1, false)" class="manual-radio-pill ${!gh.valveV1Open ? 'active' : ''}">
+                  <button type="button" onclick="setValveState('${gh.id}', 1, false)" class="manual-radio-pill ${!gh.valveV1Open ? 'active-off' : ''}">
                     <span>${!gh.valveV1Open ? '◉' : '○'}</span>
                     <span>CERRADA</span>
                   </button>
@@ -2145,15 +2308,15 @@
 
               <div class="manual-row flex flex-wrap items-center justify-between gap-1.5">
                 <div class="text-[11px] font-extrabold text-slate-800 flex items-center gap-1.5">
-                  <span class="w-2 h-2 rounded-full ${gh.valveV2Open ? 'bg-emerald-600' : 'bg-slate-400'}"></span>
-                  <span>Válvula V2 <span class="font-bold ${gh.valveV2Open ? 'text-emerald-700' : 'text-slate-600'}">(${v2Label})</span></span>
+                  <span class="w-2 h-2 rounded-full ${gh.valveV2Open ? 'bg-emerald-500' : 'bg-slate-400'}"></span>
+                  <span>Válvula V2 <span class="font-bold ${gh.valveV2Open ? 'text-emerald-700' : 'text-slate-500'}">(${v2Label})</span></span>
                 </div>
                 <div class="flex items-center gap-1">
-                  <button type="button" onclick="setValveState('${gh.id}', 2, true)" class="manual-radio-pill ${gh.valveV2Open ? 'active' : ''}">
+                  <button type="button" onclick="setValveState('${gh.id}', 2, true)" class="manual-radio-pill ${gh.valveV2Open ? 'active-on' : ''}">
                     <span>${gh.valveV2Open ? '◉' : '○'}</span>
                     <span>ABIERTA</span>
                   </button>
-                  <button type="button" onclick="setValveState('${gh.id}', 2, false)" class="manual-radio-pill ${!gh.valveV2Open ? 'active' : ''}">
+                  <button type="button" onclick="setValveState('${gh.id}', 2, false)" class="manual-radio-pill ${!gh.valveV2Open ? 'active-off' : ''}">
                     <span>${!gh.valveV2Open ? '◉' : '○'}</span>
                     <span>CERRADA</span>
                   </button>
@@ -2161,14 +2324,14 @@
               </div>
             </div>
 
-            <!-- Grupo 3: Ventanas cenitales (0% a 100%) -->
+            <!-- Grupo 3: Ventanas cenitales (Verde >0% / Gris 0%) -->
             <div class="manual-group-box manual-row space-y-1">
               <div class="flex items-center justify-between gap-2 text-[11px]">
                 <span class="font-extrabold text-slate-800 truncate flex items-center gap-1.5">
-                  <span class="w-2 h-2 rounded-full ${gh.windowsPct > 0 ? 'bg-sky-600' : 'bg-slate-400'}"></span>
-                  <span>Ventanas cenitales <span class="font-bold text-sky-700">(<span id="pct-status-${gh.id}-windowsPct">${winLabel}</span>)</span></span>
+                  <span id="pct-dot-${gh.id}-windowsPct" class="w-2 h-2 rounded-full ${gh.windowsPct > 0 ? 'bg-emerald-500' : 'bg-slate-400'}"></span>
+                  <span>Ventanas cenitales <span id="pct-status-wrap-${gh.id}-windowsPct" class="font-bold ${gh.windowsPct > 0 ? 'text-emerald-700' : 'text-slate-500'}">(<span id="pct-status-${gh.id}-windowsPct">${winLabel}</span>)</span></span>
                 </span>
-                <span id="pct-val-${gh.id}-windowsPct" class="px-1.5 py-0.2 rounded bg-sky-50 border border-sky-200 text-sky-900 font-extrabold tabular-nums">
+                <span id="pct-val-${gh.id}-windowsPct" class="px-1.5 py-0.2 rounded ${gh.windowsPct > 0 ? 'bg-emerald-50 border border-emerald-300 text-emerald-900' : 'bg-slate-100 border border-slate-300 text-slate-600'} font-extrabold tabular-nums">
                   ${gh.windowsPct}%
                 </span>
               </div>
@@ -2189,18 +2352,18 @@
               </div>
             </div>
 
-            <!-- Grupo 4: Calefacción + contexto de ventanas -->
+            <!-- Grupo 4: Calefacción (Verde ON / Gris OFF) -->
             <div class="manual-group-box manual-row flex flex-wrap items-center justify-between gap-1.5">
               <div class="text-[11px] font-extrabold text-slate-800 flex items-center gap-1.5">
-                <span class="w-2 h-2 rounded-full ${gh.heatingOn ? 'bg-orange-600' : 'bg-slate-400'}"></span>
-                <span>Calefacción <span class="font-bold ${gh.heatingOn ? 'text-orange-700' : 'text-slate-600'}">(${heatLabel})</span></span>
+                <span class="w-2 h-2 rounded-full ${gh.heatingOn ? 'bg-emerald-500' : 'bg-slate-400'}"></span>
+                <span>Calefacción <span class="font-bold ${gh.heatingOn ? 'text-emerald-700' : 'text-slate-500'}">(${heatLabel})</span></span>
               </div>
               <div class="flex items-center gap-1">
-                <button type="button" onclick="setHeatingState('${gh.id}', true)" class="manual-radio-pill ${gh.heatingOn ? 'active' : ''}">
+                <button type="button" onclick="setHeatingState('${gh.id}', true)" class="manual-radio-pill ${gh.heatingOn ? 'active-on' : ''}">
                   <span>${gh.heatingOn ? '◉' : '○'}</span>
                   <span>ON</span>
                 </button>
-                <button type="button" onclick="setHeatingState('${gh.id}', false)" class="manual-radio-pill ${!gh.heatingOn ? 'active' : ''}">
+                <button type="button" onclick="setHeatingState('${gh.id}', false)" class="manual-radio-pill ${!gh.heatingOn ? 'active-off' : ''}">
                   <span>${!gh.heatingOn ? '◉' : '○'}</span>
                   <span>OFF</span>
                 </button>
@@ -2210,14 +2373,14 @@
               </div>
             </div>
 
-            <!-- Grupo 5: Mallas de sombreo (0% a 100%) -->
+            <!-- Grupo 5: Mallas de sombreo (Verde >0% / Gris 0%) -->
             <div class="manual-group-box manual-row space-y-1">
               <div class="flex items-center justify-between gap-2 text-[11px]">
                 <span class="font-extrabold text-slate-800 truncate flex items-center gap-1.5">
-                  <span class="w-2 h-2 rounded-full ${gh.screensPct > 0 ? 'bg-amber-600' : 'bg-slate-400'}"></span>
-                  <span>Mallas de sombreo <span class="font-bold text-amber-700">(<span id="pct-status-${gh.id}-screensPct">${screenLabel}</span>)</span></span>
+                  <span id="pct-dot-${gh.id}-screensPct" class="w-2 h-2 rounded-full ${gh.screensPct > 0 ? 'bg-emerald-500' : 'bg-slate-400'}"></span>
+                  <span>Mallas de sombreo <span id="pct-status-wrap-${gh.id}-screensPct" class="font-bold ${gh.screensPct > 0 ? 'text-emerald-700' : 'text-slate-500'}">(<span id="pct-status-${gh.id}-screensPct">${screenLabel}</span>)</span></span>
                 </span>
-                <span id="pct-val-${gh.id}-screensPct" class="px-1.5 py-0.2 rounded bg-amber-50 border border-amber-200 text-amber-900 font-extrabold tabular-nums">
+                <span id="pct-val-${gh.id}-screensPct" class="px-1.5 py-0.2 rounded ${gh.screensPct > 0 ? 'bg-emerald-50 border border-emerald-300 text-emerald-900' : 'bg-slate-100 border border-slate-300 text-slate-600'} font-extrabold tabular-nums">
                   ${gh.screensPct}%
                 </span>
               </div>
@@ -2293,10 +2456,12 @@
               </thead>
               <tbody class="divide-y divide-slate-100 text-xs">
                 ${state.incidents.slice(0, 8).map((inc) => {
-                  const sevCls = inc.severity === 'Crítica'
-                    ? 'bg-red-100 text-red-800 border border-red-300'
-                    : inc.severity === 'Alta'
-                    ? 'bg-amber-100 text-amber-900 border border-amber-300'
+                  const isCrit = inc.severity === 'Crítica';
+                  const isWarn = inc.severity === 'Alerta' || inc.severity === 'Alta' || inc.severity === 'Media';
+                  const sevCls = isCrit
+                    ? 'bg-red-600 text-white'
+                    : isWarn
+                    ? 'bg-amber-400 text-slate-950'
                     : 'bg-slate-100 text-slate-800';
                   return `
                     <tr>
@@ -2771,8 +2936,11 @@
       const badge = document.getElementById('global-status-badge');
       if (badge) {
         if (state.activeEmergency) {
-          badge.className = 'px-2 py-0.5 rounded-full text-[11px] font-bold flex items-center gap-1.5 bg-red-600 text-white whitespace-nowrap';
-          badge.innerHTML = `<span class="w-2 h-2 rounded-full bg-white animate-ping"></span><span>${tr('statusEmergency')}</span>`;
+          const isCrit = state.activeEmergency.severity === 'Crítica';
+          badge.className = isCrit
+            ? 'px-2 py-0.5 rounded-full text-[11px] font-bold flex items-center gap-1.5 bg-red-600 text-white whitespace-nowrap'
+            : 'px-2 py-0.5 rounded-full text-[11px] font-bold flex items-center gap-1.5 bg-amber-400 text-slate-950 whitespace-nowrap';
+          badge.innerHTML = `<span class="w-2 h-2 rounded-full ${isCrit ? 'bg-white' : 'bg-slate-950'} animate-ping"></span><span>${isCrit ? tr('statusEmergency') : tr('statusAlert')}</span>`;
         } else {
           badge.className = 'px-2 py-0.5 rounded-full text-[11px] font-bold flex items-center gap-1.5 bg-emerald-700 text-white whitespace-nowrap';
           badge.innerHTML = `<span class="w-2 h-2 rounded-full bg-emerald-300"></span><span>${tr('statusRunning')}</span>`;
@@ -2836,6 +3004,11 @@
     window.addEventListener('DOMContentLoaded', () => {
       updateClock();
       setInterval(updateClock, 1000);
+      liveSimulationTimer = setInterval(() => {
+        if (state.liveSimRunning) {
+          stepGreenhousePhysics();
+        }
+      }, 2000);
       render();
     });
   </script>
