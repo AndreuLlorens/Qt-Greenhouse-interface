@@ -1,0 +1,12 @@
+<RCC>
+    <qresource prefix="/">
+        <file>main.qml</file>
+        <file>NexoView.qml</file>
+        <file>SupervisionView.qml</file>
+        <file>ControlView.qml</file>
+        <file>IncidentsView.qml</file>
+        <file>HistoryView.qml</file>
+        <file>CropsView.qml</file>
+        <file>ModalsOverlay.qml</file>
+    </qresource>
+</RCC>
