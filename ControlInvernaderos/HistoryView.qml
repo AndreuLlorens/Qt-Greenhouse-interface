@@ -34,27 +34,27 @@ Item {
 
                 Column {
                     Layout.fillWidth: true
-                    Text { text: "Histórico Climático y Análisis de Errores"; color: "#0F172A"; font.pixelSize: 15; font.bold: true }
+                    Text { text: rootWindow.tr("historyTitle"); color: "#0F172A"; font.pixelSize: 15; font.bold: true }
                 }
 
                 Rectangle {
                     height: 30; width: csvBtnTxt.implicitWidth + 20; radius: 9
                     color: "#047857"
-                    Text { id: csvBtnTxt; anchors.centerIn: parent; text: "↓ Exportar Errores (CSV)"; color: "#FFFFFF"; font.pixelSize: 11; font.bold: true }
+                    Text { id: csvBtnTxt; anchors.centerIn: parent; text: rootWindow.tr("exportCsv"); color: "#FFFFFF"; font.pixelSize: 11; font.bold: true }
                     MouseArea { anchors.fill: parent; cursorShape: Qt.PointingHandCursor; onClicked: gcs.exportErrorsCSV() }
                 }
 
                 Rectangle {
                     height: 30; width: jsonBtnTxt.implicitWidth + 20; radius: 9
                     color: "#1E293B"
-                    Text { id: jsonBtnTxt; anchors.centerIn: parent; text: "Exportar JSON"; color: "#FFFFFF"; font.pixelSize: 11; font.bold: true }
+                    Text { id: jsonBtnTxt; anchors.centerIn: parent; text: rootWindow.tr("exportJson"); color: "#FFFFFF"; font.pixelSize: 11; font.bold: true }
                     MouseArea { anchors.fill: parent; cursorShape: Qt.PointingHandCursor; onClicked: gcs.exportErrorsJSON() }
                 }
 
                 Rectangle {
                     height: 30; width: backHistTxt.implicitWidth + 18; radius: 9
                     color: "#F1F5F9"
-                    Text { id: backHistTxt; anchors.centerIn: parent; text: "← Inicio"; color: "#1E293B"; font.pixelSize: 11; font.bold: true }
+                    Text { id: backHistTxt; anchors.centerIn: parent; text: rootWindow.tr("backHome"); color: "#1E293B"; font.pixelSize: 11; font.bold: true }
                     MouseArea { anchors.fill: parent; cursorShape: Qt.PointingHandCursor; onClicked: gcs.navigateTo("nexo") }
                 }
             }
@@ -80,20 +80,20 @@ Item {
 
                     RowLayout {
                         Layout.fillWidth: true
-                        Text { text: "Evolución Térmica de Invernaderos"; color: "#0F172A"; font.pixelSize: 14; font.bold: true; Layout.fillWidth: true }
+                        Text { text: rootWindow.tr("thermalEvolution"); color: "#0F172A"; font.pixelSize: 14; font.bold: true; Layout.fillWidth: true }
                         Rectangle {
-                            height: 20; width: 82; radius: 5; color: "#ECFDF5"; border.width: 1; border.color: "#A7F3D0"
-                            Text { anchors.centerIn: parent; text: "Últimas 24h"; color: "#065F46"; font.pixelSize: 10; font.bold: true }
+                            height: 20; width: last24hTxt.implicitWidth + 14; radius: 5; color: "#ECFDF5"; border.width: 1; border.color: "#A7F3D0"
+                            Text { id: last24hTxt; anchors.centerIn: parent; text: rootWindow.tr("last24h"); color: "#065F46"; font.pixelSize: 10; font.bold: true }
                         }
                     }
 
                     // Leyenda
                     Row {
                         spacing: 14
-                        anchors.horizontalCenter: parent.horizontalCenter
-                        Row { spacing: 4; Rectangle { width: 12; height: 4; color: "#047857"; anchors.verticalCenter: parent.verticalCenter } Text { text: "Inv. 1 (" + (gcs.tempUnit === "F" ? "°F" : "°C") + ")"; font.pixelSize: 10; font.bold: true; color: "#334155" } }
-                        Row { spacing: 4; Rectangle { width: 12; height: 4; color: "#0284C7"; anchors.verticalCenter: parent.verticalCenter } Text { text: "Inv. 2 (" + (gcs.tempUnit === "F" ? "°F" : "°C") + ")"; font.pixelSize: 10; font.bold: true; color: "#334155" } }
-                        Row { spacing: 4; Rectangle { width: 12; height: 4; color: "#D97706"; anchors.verticalCenter: parent.verticalCenter } Text { text: "Inv. 3 (" + (gcs.tempUnit === "F" ? "°F" : "°C") + ")"; font.pixelSize: 10; font.bold: true; color: "#334155" } }
+                        Layout.alignment: Qt.AlignHCenter
+                        Row { spacing: 4; Rectangle { width: 12; height: 4; color: "#047857"; anchors.verticalCenter: parent.verticalCenter } Text { text: rootWindow.tr("ghShort1") + " (" + (gcs.tempUnit === "F" ? "°F" : "°C") + ")"; font.pixelSize: 10; font.bold: true; color: "#334155" } }
+                        Row { spacing: 4; Rectangle { width: 12; height: 4; color: "#0284C7"; anchors.verticalCenter: parent.verticalCenter } Text { text: rootWindow.tr("ghShort2") + " (" + (gcs.tempUnit === "F" ? "°F" : "°C") + ")"; font.pixelSize: 10; font.bold: true; color: "#334155" } }
+                        Row { spacing: 4; Rectangle { width: 12; height: 4; color: "#D97706"; anchors.verticalCenter: parent.verticalCenter } Text { text: rootWindow.tr("ghShort3") + " (" + (gcs.tempUnit === "F" ? "°F" : "°C") + ")"; font.pixelSize: 10; font.bold: true; color: "#334155" } }
                     }
 
                     Canvas {
@@ -202,13 +202,13 @@ Item {
                         Layout.fillWidth: true
                         Column {
                             Layout.fillWidth: true
-                            Text { text: "Top 5 Errores Más Frecuentes"; color: "#0F172A"; font.pixelSize: 14; font.bold: true }
-                            Text { text: "Ocurrencias acumuladas por código de fallo"; color: "#64748B"; font.pixelSize: 10 }
+                            Text { text: rootWindow.tr("top5ErrorsTitle"); color: "#0F172A"; font.pixelSize: 14; font.bold: true }
+                            Text { text: rootWindow.tr("top5ErrorsSub"); color: "#64748B"; font.pixelSize: 10 }
                         }
                         Rectangle {
                             height: 22; width: totErrTxt.implicitWidth + 14; radius: 6
                             color: "#FEF2F2"; border.width: 1; border.color: "#FECACA"
-                            Text { id: totErrTxt; anchors.centerIn: parent; text: "Total: " + gcs.totalTop5ErrorsCount() + " fallos"; color: "#991B1B"; font.pixelSize: 10; font.bold: true }
+                            Text { id: totErrTxt; anchors.centerIn: parent; text: rootWindow.tr("totalFaults").replace("%1", gcs.totalTop5ErrorsCount()); color: "#991B1B"; font.pixelSize: 10; font.bold: true }
                         }
                     }
 

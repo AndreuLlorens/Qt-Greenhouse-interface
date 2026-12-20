@@ -28,21 +28,21 @@ Item {
 
                 Column {
                     Layout.fillWidth: true
-                    Text { text: "Registro de Incidencias"; color: "#0F172A"; font.pixelSize: 15; font.bold: true }
-                    Text { text: "Diagnóstico"; color: "#64748B"; font.pixelSize: 11 }
+                    Text { text: rootWindow.tr("incidentsTitle"); color: "#0F172A"; font.pixelSize: 15; font.bold: true }
+                    Text { text: rootWindow.tr("diagnostics"); color: "#64748B"; font.pixelSize: 11 }
                 }
 
                 Rectangle {
                     height: 30; width: expIncTxt.implicitWidth + 20; radius: 9
                     color: "#047857"
-                    Text { id: expIncTxt; anchors.centerIn: parent; text: "Exportar CSV"; color: "#FFFFFF"; font.pixelSize: 11; font.bold: true }
+                    Text { id: expIncTxt; anchors.centerIn: parent; text: rootWindow.tr("exportCsvShort"); color: "#FFFFFF"; font.pixelSize: 11; font.bold: true }
                     MouseArea { anchors.fill: parent; cursorShape: Qt.PointingHandCursor; onClicked: gcs.exportErrorsCSV() }
                 }
 
                 Rectangle {
                     height: 30; width: backIncTxt.implicitWidth + 18; radius: 9
                     color: "#F1F5F9"
-                    Text { id: backIncTxt; anchors.centerIn: parent; text: "← Inicio"; color: "#1E293B"; font.pixelSize: 11; font.bold: true }
+                    Text { id: backIncTxt; anchors.centerIn: parent; text: rootWindow.tr("backHome"); color: "#1E293B"; font.pixelSize: 11; font.bold: true }
                     MouseArea { anchors.fill: parent; cursorShape: Qt.PointingHandCursor; onClicked: gcs.navigateTo("nexo") }
                 }
             }
@@ -70,11 +70,11 @@ Item {
                     color: "#F1F5F9"
                     RowLayout {
                         anchors.fill: parent; anchors.leftMargin: 10; anchors.rightMargin: 10; spacing: 10
-                        Text { text: "HORA"; color: "#334155"; font.pixelSize: 10; font.bold: true; Layout.preferredWidth: 70 }
-                        Text { text: "CÓDIGO"; color: "#334155"; font.pixelSize: 10; font.bold: true; Layout.preferredWidth: 85 }
-                        Text { text: "MOTIVO Y CAUSA PRINCIPAL"; color: "#334155"; font.pixelSize: 10; font.bold: true; Layout.fillWidth: true; Layout.preferredWidth: 320 }
-                        Text { text: "GRAVEDAD"; color: "#334155"; font.pixelSize: 10; font.bold: true; Layout.preferredWidth: 85 }
-                        Text { text: "RECOMENDACIONES"; color: "#334155"; font.pixelSize: 10; font.bold: true; Layout.fillWidth: true; Layout.preferredWidth: 260 }
+                        Text { text: rootWindow.tr("colTime"); color: "#334155"; font.pixelSize: 10; font.bold: true; Layout.preferredWidth: 70 }
+                        Text { text: rootWindow.tr("colCode"); color: "#334155"; font.pixelSize: 10; font.bold: true; Layout.preferredWidth: 85 }
+                        Text { text: rootWindow.tr("colReasonCause"); color: "#334155"; font.pixelSize: 10; font.bold: true; Layout.fillWidth: true; Layout.preferredWidth: 320 }
+                        Text { text: rootWindow.tr("colSeverity"); color: "#334155"; font.pixelSize: 10; font.bold: true; Layout.preferredWidth: 85 }
+                        Text { text: rootWindow.tr("colRecommendations"); color: "#334155"; font.pixelSize: 10; font.bold: true; Layout.fillWidth: true; Layout.preferredWidth: 260 }
                     }
                 }
 
@@ -118,7 +118,7 @@ Item {
                                     wrapMode: Text.WordWrap; width: parent.width
                                 }
                                 Text {
-                                    text: "Causa: " + (inc.rootCause || "Desviación en parámetro controlado.")
+                                    text: rootWindow.tr("causePrefix") + " " + (inc.rootCause || rootWindow.tr("defaultCause"))
                                     color: "#475569"; font.pixelSize: 10
                                     wrapMode: Text.WordWrap; width: parent.width
                                 }

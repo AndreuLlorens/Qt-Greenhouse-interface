@@ -3,14 +3,14 @@ import QtQuick.Controls 2.15
 import QtQuick.Layouts 1.15
 import QtQuick.Window 2.15
 
-Window {
+ApplicationWindow {
     id: rootWindow
     width: gcs.panelMode ? 1060 : 1360
     height: gcs.panelMode ? 640 : 820
     minimumWidth: 960
     minimumHeight: 580
     visible: true
-    title: "UPV DSIC | GCS - Control de Invernaderos"
+    title: "UPV DSIC | GCS - " + rootWindow.tr("subtitle")
     color: gcs.panelMode ? "#1E293B" : (gcs.highContrast ? "#FFFFFF" : "#F4F6F8")
 
     property bool userMenuOpen: false
@@ -23,6 +23,12 @@ Window {
     property bool profileModalOpen: false
     property bool harvestModalOpen: false
     property var editingProfile: null
+
+    // Función reactiva para cambio de idioma instantáneo
+    function tr(key) {
+        var _ = gcs.lang
+        return gcs.trText(key)
+    }
 
     Connections {
         target: gcs
@@ -86,9 +92,9 @@ Window {
 
                 RowLayout {
                     anchors.fill: parent
-                    anchors.leftMargin: 12
-                    anchors.rightMargin: 12
-                    spacing: 8
+                    anchors.leftMargin: gcs.panelMode ? 6 : 12
+                    anchors.rightMargin: gcs.panelMode ? 6 : 12
+                    spacing: gcs.panelMode ? 4 : 8
 
                     // Marca + Título
                     Row {
@@ -123,7 +129,7 @@ Window {
                                         Text { text: "| GCS"; color: "#34D399"; font.pixelSize: 13; font.bold: true }
                                     }
                                     Text {
-                                        text: gcs.trText("subtitle")
+                                        text: rootWindow.tr("subtitle")
                                         color: "#CBD5E1"
                                         font.pixelSize: 10
                                     }
@@ -156,10 +162,10 @@ Window {
                                 }
                                 Text {
                                     text: {
-                                        if (!gcs.hasActiveEmergency) return gcs.trText("statusRunning")
+                                        if (!gcs.hasActiveEmergency) return rootWindow.tr("statusRunning")
                                         return gcs.activeEmergency.severity === "Crítica"
-                                               ? gcs.trText("statusEmergency")
-                                               : gcs.trText("statusAlert")
+                                               ? rootWindow.tr("statusEmergency")
+                                               : rootWindow.tr("statusAlert")
                                     }
                                     color: (gcs.hasActiveEmergency && gcs.activeEmergency.severity !== "Crítica") ? "#020617" : "#FFFFFF"
                                     font.pixelSize: 11
@@ -188,23 +194,23 @@ Window {
                             delegate: Rectangle {
                                 property bool isActive: gcs.currentView === modelData.key
                                 height: 28
-                                width: navItemRow.width + 16
+                                width: navItemRow.width + (gcs.panelMode ? 8 : 16)
                                 radius: 7
                                 color: isActive ? "#047857" : (navMouse.containsMouse ? "#1E293B" : "transparent")
 
                                 Row {
                                     id: navItemRow
                                     anchors.centerIn: parent
-                                    spacing: 4
+                                    spacing: gcs.panelMode ? 2 : 4
                                     Text {
                                         text: modelData.icon
                                         color: isActive ? "#FFFFFF" : "#CBD5E1"
-                                        font.pixelSize: 11
+                                        font.pixelSize: gcs.panelMode ? 10 : 11
                                     }
                                     Text {
-                                        text: gcs.trText(modelData.labelKey)
+                                        text: rootWindow.tr(modelData.labelKey)
                                         color: isActive ? "#FFFFFF" : "#E2E8F0"
-                                        font.pixelSize: 11
+                                        font.pixelSize: gcs.panelMode ? 10 : 11
                                         font.bold: true
                                     }
                                     // Contador de incidencias no resueltas
@@ -240,7 +246,7 @@ Window {
 
                     // Controles Globales Derechos
                     Row {
-                        spacing: 6
+                        spacing: gcs.panelMode ? 3 : 6
                         Layout.alignment: Qt.AlignVCenter
 
                         // Botón Alerta Activa
@@ -255,7 +261,7 @@ Window {
                                 anchors.centerIn: parent
                                 spacing: 4
                                 Text {
-                                    text: "⚠ Alerta"
+                                    text: "⚠ " + rootWindow.tr("alertBtn")
                                     color: gcs.hasActiveEmergency && gcs.activeEmergency.severity === "Crítica" ? "#FFFFFF" : "#020617"
                                     font.pixelSize: 11
                                     font.bold: true
@@ -279,7 +285,7 @@ Window {
                             Text {
                                 id: panelBtnText
                                 anchors.centerIn: parent
-                                text: gcs.panelMode ? "Vista Oficina" : "Panel 1024×600"
+                                text: gcs.panelMode ? rootWindow.tr("officeView") : rootWindow.tr("panelView")
                                 color: "#E2E8F0"
                                 font.pixelSize: 11
                                 font.bold: true
@@ -298,7 +304,7 @@ Window {
                             Text { text: gcs.clockDate; color: "#94A3B8"; font.pixelSize: 9 }
                         }
 
-                        // Selector de idioma ES / VA / EN
+                        // Selector de idioma ES / EN
                         Row {
                             spacing: 2
                             anchors.verticalCenter: parent.verticalCenter
@@ -346,7 +352,7 @@ Window {
                         // Perfil de Usuario
                         Rectangle {
                             height: 28
-                            width: userBtnRow.width + 14
+                            width: userBtnRow.width + (gcs.panelMode ? 8 : 14)
                             radius: 7
                             color: "#1E293B"
                             border.width: 1; border.color: "#475569"
@@ -459,7 +465,7 @@ Window {
                 spacing: 4
 
                 Text {
-                    text: "Cambiar perfil"
+                    text: rootWindow.tr("switchProfile")
                     color: "#64748B"
                     font.pixelSize: 10
                     font.bold: true
@@ -523,7 +529,7 @@ Window {
                     Text {
                         anchors.verticalCenter: parent.verticalCenter
                         anchors.left: parent.left; anchors.leftMargin: 8
-                        text: "+ Registrar Nuevo Usuario"
+                        text: rootWindow.tr("registerNewUser")
                         color: "#047857"
                         font.pixelSize: 11
                         font.bold: true
@@ -546,7 +552,7 @@ Window {
                     Text {
                         anchors.verticalCenter: parent.verticalCenter
                         anchors.left: parent.left; anchors.leftMargin: 8
-                        text: "Cerrar Sesión"
+                        text: rootWindow.tr("logout")
                         color: "#334155"
                         font.pixelSize: 11
                         font.bold: true

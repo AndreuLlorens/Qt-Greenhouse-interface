@@ -21,16 +21,11 @@ Item {
             Column {
                 Layout.fillWidth: true
                 Text {
-                    text: gcs.trText("nexoTitle")
+                    text: rootWindow.tr("nexoTitle")
                     color: gcs.highContrast ? "#000000" : "#0F172A"
                     font.pixelSize: 17
                     font.bold: true
                 }
-                /*Text {
-                    //text: gcs.trText("nexoSubtitle")
-                    //color: gcs.highContrast ? "#1E293B" : "#64748B"
-                    //font.pixelSize: 11
-                }*/
             }
 
             // Botón Simulación Viva / Pausada
@@ -52,7 +47,7 @@ Item {
                         color: gcs.liveSimRunning ? "#10B981" : "#94A3B8"
                     }
                     Text {
-                        text: gcs.liveSimRunning ? "Simulación Viva" : "Pausada"
+                        text: gcs.liveSimRunning ? rootWindow.tr("liveSim") : rootWindow.tr("pausedSim")
                         color: gcs.liveSimRunning ? "#064E3B" : "#475569"
                         font.pixelSize: 11
                         font.bold: true
@@ -78,7 +73,7 @@ Item {
                     anchors.centerIn: parent
                     spacing: 6
                     Text { text: "⚡"; color: "#020617"; font.pixelSize: 12; font.bold: true }
-                    Text { text: gcs.trText("simFaults"); color: "#020617"; font.pixelSize: 11; font.bold: true }
+                    Text { text: rootWindow.tr("simFaults"); color: "#020617"; font.pixelSize: 11; font.bold: true }
                     Text { text: "▾"; color: "#020617"; font.pixelSize: 11; font.bold: true }
                 }
                 MouseArea {
@@ -100,7 +95,7 @@ Item {
                 Text {
                     id: extInfoText
                     anchors.centerIn: parent
-                    text: "Exterior Finca: " + gcs.fmtTemp(gcs.exteriorTempC) + " · Humedad Ext: " + gcs.exteriorHumidity + "%"
+                    text: rootWindow.tr("extFarm") + ": " + gcs.fmtTemp(gcs.exteriorTempC) + " · " + rootWindow.tr("extHum") + ": " + gcs.exteriorHumidity + "%"
                     color: "#1E293B"
                     font.pixelSize: 11
                     font.bold: true
@@ -184,7 +179,7 @@ Item {
                                     Text {
                                         id: stBadgeTxt
                                         anchors.centerIn: parent
-                                        text: ghCard.hasCriticalFault ? "FALLO" : (ghCard.hasModerateAlert ? "ALERTA" : "OK")
+                                        text: ghCard.hasCriticalFault ? rootWindow.tr("statusFaultBadge") : (ghCard.hasModerateAlert ? rootWindow.tr("statusAlertBadge") : rootWindow.tr("statusOk"))
                                         color: ghCard.hasModerateAlert ? "#020617" : "#FFFFFF"
                                         font.pixelSize: 9
                                         font.bold: true
@@ -218,13 +213,13 @@ Item {
                                         Column {
                                             Layout.fillWidth: true
                                             Text {
-                                                text: "Temperatura interior"
+                                                text: rootWindow.tr("tempInt")
                                                 color: "#334155"
                                                 font.pixelSize: 10
                                                 font.bold: true
                                             }
                                             Text {
-                                                text: "Óptimo: " + gcs.fmtTemp(optMin) + " – " + gcs.fmtTemp(optMax)
+                                                text: rootWindow.tr("optimal") + ": " + gcs.fmtTemp(optMin) + " – " + gcs.fmtTemp(optMax)
                                                 color: "#475569"
                                                 font.pixelSize: 10
                                             }
@@ -246,7 +241,7 @@ Item {
                                                 Text {
                                                     id: tLvlTxt
                                                     anchors.centerIn: parent
-                                                    text: tempC <= frostC ? "Fallo helada" : (tempC < optMin ? "Alerta baja" : (tempC > optMax ? "Alerta alta" : "Óptima"))
+                                                    text: tempC <= frostC ? rootWindow.tr("frostFault") : (tempC < optMin ? rootWindow.tr("lowAlert") : (tempC > optMax ? rootWindow.tr("highAlert") : rootWindow.tr("optimalBadge")))
                                                     color: (tempC > frostC && (tempC < optMin || tempC > optMax)) ? "#020617" : "#FFFFFF"
                                                     font.pixelSize: 8
                                                     font.bold: true
@@ -287,7 +282,7 @@ Item {
                                 spacing: 2
                                 RowLayout {
                                     Layout.fillWidth: true
-                                    Text { text: "Humedad interior."; color: "#334155"; font.pixelSize: 10; font.bold: true; Layout.fillWidth: true }
+                                    Text { text: rootWindow.tr("humInt"); color: "#334155"; font.pixelSize: 10; font.bold: true; Layout.fillWidth: true }
                                     Text { text: gh.humIntPct + "%"; color: "#0F172A"; font.pixelSize: 11; font.bold: true }
                                 }
                                 Item {
@@ -316,7 +311,7 @@ Item {
                             ColumnLayout {
                                 Layout.fillWidth: true
                                 spacing: 3
-                                Text { text: "Humedad suelo(Sectores A / B / C)"; color: "#334155"; font.pixelSize: 10; font.bold: true }
+                                Text { text: rootWindow.tr("soilHum"); color: "#334155"; font.pixelSize: 10; font.bold: true }
                                 RowLayout {
                                     Layout.fillWidth: true
                                     spacing: 8
@@ -363,7 +358,7 @@ Item {
                                 spacing: 2
                                 RowLayout {
                                     Layout.fillWidth: true
-                                    Text { text: "Radiación"; color: "#334155"; font.pixelSize: 10; font.bold: true; Layout.fillWidth: true }
+                                    Text { text: rootWindow.tr("radiation"); color: "#334155"; font.pixelSize: 10; font.bold: true; Layout.fillWidth: true }
                                     Text { text: gh.radiationWm2 + " W/m²"; color: "#0F172A"; font.pixelSize: 11; font.bold: true }
                                 }
                                 Item {
@@ -383,7 +378,6 @@ Item {
                                                 orientation: Gradient.Horizontal
                                                 GradientStop{position: 0.0; color: "#10B981"}
                                                 GradientStop{position: 1.0; color: "#047857"}
-
                                             }
                                         }
                                     }
@@ -395,7 +389,7 @@ Item {
                                 }
                                 Text {
                                     Layout.alignment: Qt.AlignRight
-                                    text: "Crit. (" + gh.radiationCritWm2 + " W/m²)"
+                                    text: rootWindow.tr("critShort") + " (" + gh.radiationCritWm2 + " W/m²)"
                                     color: "#334155"
                                     font.pixelSize: 9
                                     font.bold: true
@@ -406,7 +400,7 @@ Item {
 
                             // 5. ESTADO DE ACTUADORES (Verde activo / Gris apagado / Rojo avería)
                             Text {
-                                text: "Estado de actuadores"
+                                text: rootWindow.tr("actuatorsStatus")
                                 color: "#64748B"
                                 font.pixelSize: 9
                                 font.bold: true
@@ -420,6 +414,7 @@ Item {
 
                                 // Bomba B1
                                 Rectangle {
+                                    id: b1Box
                                     property bool isFault: gcs.waterCutActive || gh.pumpB1Status !== "OK"
                                     property bool isOn: !isFault && gh.pumpB1On
                                     Layout.fillWidth: true; Layout.preferredHeight: 23; radius: 6
@@ -428,14 +423,15 @@ Item {
                                     border.color: isFault ? "#F87171" : (isOn ? "#6EE7B7" : "#E2E8F0")
                                     RowLayout {
                                         anchors.fill: parent; anchors.leftMargin: 6; anchors.rightMargin: 6
-                                        Text { text: "Bomba B1"; font.pixelSize: 10; font.bold: true; color: isFault ? "#7F1D1D" : (isOn ? "#064E3B" : "#64748B"); Layout.fillWidth: true }
-                                        Rectangle { width: 6; height: 6; radius: 3; color: isFault ? "#DC2626" : (isOn ? "#10B981" : "#94A3B8") }
-                                        Text { text: isFault ? (gcs.waterCutActive ? "BLOQ." : "AVERÍA") : (isOn ? "On" : "Off"); font.pixelSize: 10; font.bold: true; color: isFault ? "#7F1D1D" : (isOn ? "#064E3B" : "#64748B") }
+                                        Text { text: rootWindow.tr("pumpB1"); font.pixelSize: 10; font.bold: true; color: b1Box.isFault ? "#7F1D1D" : (b1Box.isOn ? "#064E3B" : "#64748B"); Layout.fillWidth: true }
+                                        Rectangle { width: 6; height: 6; radius: 3; color: b1Box.isFault ? "#DC2626" : (b1Box.isOn ? "#10B981" : "#94A3B8") }
+                                        Text { text: b1Box.isFault ? (gcs.waterCutActive ? rootWindow.tr("blockedShort") : rootWindow.tr("faultShort")) : (b1Box.isOn ? "ON" : "OFF"); font.pixelSize: 10; font.bold: true; color: b1Box.isFault ? "#7F1D1D" : (b1Box.isOn ? "#064E3B" : "#64748B") }
                                     }
                                 }
 
                                 // Válvulas
                                 Rectangle {
+                                    id: valvesBox
                                     property bool isOpen: gh.valveV1Open || gh.valveV2Open
                                     Layout.fillWidth: true; Layout.preferredHeight: 23; radius: 6
                                     color: isOpen ? "#ECFDF5" : "#F1F5F9"
@@ -443,14 +439,15 @@ Item {
                                     border.color: isOpen ? "#6EE7B7" : "#E2E8F0"
                                     RowLayout {
                                         anchors.fill: parent; anchors.leftMargin: 6; anchors.rightMargin: 6
-                                        Text { text: "Válvulas"; font.pixelSize: 10; font.bold: true; color: isOpen ? "#064E3B" : "#64748B"; Layout.fillWidth: true }
-                                        Rectangle { width: 6; height: 6; radius: 3; color: isOpen ? "#10B981" : "#94A3B8" }
-                                        Text { text: isOpen ? "Abiertas" : "Cerradas"; font.pixelSize: 10; font.bold: true; color: isOpen ? "#064E3B" : "#64748B" }
+                                        Text { text: rootWindow.tr("valves"); font.pixelSize: 10; font.bold: true; color: valvesBox.isOpen ? "#064E3B" : "#64748B"; Layout.fillWidth: true }
+                                        Rectangle { width: 6; height: 6; radius: 3; color: valvesBox.isOpen ? "#10B981" : "#94A3B8" }
+                                        Text { text: valvesBox.isOpen ? rootWindow.tr("open") : rootWindow.tr("closed"); font.pixelSize: 10; font.bold: true; color: valvesBox.isOpen ? "#064E3B" : "#64748B" }
                                     }
                                 }
 
                                 // Calefacción
                                 Rectangle {
+                                    id: heatBox
                                     property bool isOn: gh.heatingOn
                                     Layout.fillWidth: true; Layout.preferredHeight: 23; radius: 6
                                     color: isOn ? "#ECFDF5" : "#F1F5F9"
@@ -458,14 +455,15 @@ Item {
                                     border.color: isOn ? "#6EE7B7" : "#E2E8F0"
                                     RowLayout {
                                         anchors.fill: parent; anchors.leftMargin: 6; anchors.rightMargin: 6
-                                        Text { text: "Calefacción"; font.pixelSize: 10; font.bold: true; color: isOn ? "#064E3B" : "#64748B"; Layout.fillWidth: true }
-                                        Rectangle { width: 6; height: 6; radius: 3; color: isOn ? "#10B981" : "#94A3B8" }
-                                        Text { text: isOn ? "ON" : "OFF"; font.pixelSize: 10; font.bold: true; color: isOn ? "#064E3B" : "#64748B" }
+                                        Text { text: rootWindow.tr("heating"); font.pixelSize: 10; font.bold: true; color: heatBox.isOn ? "#064E3B" : "#64748B"; Layout.fillWidth: true }
+                                        Rectangle { width: 6; height: 6; radius: 3; color: heatBox.isOn ? "#10B981" : "#94A3B8" }
+                                        Text { text: heatBox.isOn ? "ON" : "OFF"; font.pixelSize: 10; font.bold: true; color: heatBox.isOn ? "#064E3B" : "#64748B" }
                                     }
                                 }
 
                                 // Ventanas
                                 Rectangle {
+                                    id: winBox
                                     property bool isOpen: gh.windowsPct > 0
                                     Layout.fillWidth: true; Layout.preferredHeight: 23; radius: 6
                                     color: isOpen ? "#ECFDF5" : "#F1F5F9"
@@ -473,14 +471,15 @@ Item {
                                     border.color: isOpen ? "#6EE7B7" : "#E2E8F0"
                                     RowLayout {
                                         anchors.fill: parent; anchors.leftMargin: 6; anchors.rightMargin: 6
-                                        Text { text: "Ventanas"; font.pixelSize: 10; font.bold: true; color: isOpen ? "#064E3B" : "#64748B"; Layout.fillWidth: true }
-                                        Rectangle { width: 6; height: 6; radius: 3; color: isOpen ? "#10B981" : "#94A3B8" }
-                                        Text { text: isOpen ? ("AB. " + gh.windowsPct + "%") : "CERR. 0%"; font.pixelSize: 10; font.bold: true; color: isOpen ? "#064E3B" : "#64748B" }
+                                        Text { text: rootWindow.tr("windows"); font.pixelSize: 10; font.bold: true; color: winBox.isOpen ? "#064E3B" : "#64748B"; Layout.fillWidth: true }
+                                        Rectangle { width: 6; height: 6; radius: 3; color: winBox.isOpen ? "#10B981" : "#94A3B8" }
+                                        Text { text: winBox.isOpen ? (rootWindow.tr("openShort") + " " + gh.windowsPct + "%") : (rootWindow.tr("closedShort") + " 0%"); font.pixelSize: 10; font.bold: true; color: winBox.isOpen ? "#064E3B" : "#64748B" }
                                     }
                                 }
 
                                 // Mallas de sombreo (2 columnas)
                                 Rectangle {
+                                    id: screenBox
                                     property bool isOpen: gh.screensPct > 0
                                     Layout.columnSpan: 2
                                     Layout.fillWidth: true; Layout.preferredHeight: 23; radius: 6
@@ -489,9 +488,9 @@ Item {
                                     border.color: isOpen ? "#6EE7B7" : "#E2E8F0"
                                     RowLayout {
                                         anchors.fill: parent; anchors.leftMargin: 6; anchors.rightMargin: 6
-                                        Text { text: "Mallas Sombreo"; font.pixelSize: 10; font.bold: true; color: isOpen ? "#064E3B" : "#64748B"; Layout.fillWidth: true }
-                                        Rectangle { width: 6; height: 6; radius: 3; color: isOpen ? "#10B981" : "#94A3B8" }
-                                        Text { text: isOpen ? ("Despleg. " + gh.screensPct + "%") : "RECOG. 0%"; font.pixelSize: 10; font.bold: true; color: isOpen ? "#064E3B" : "#64748B" }
+                                        Text { text: rootWindow.tr("screens"); font.pixelSize: 10; font.bold: true; color: screenBox.isOpen ? "#064E3B" : "#64748B"; Layout.fillWidth: true }
+                                        Rectangle { width: 6; height: 6; radius: 3; color: screenBox.isOpen ? "#10B981" : "#94A3B8" }
+                                        Text { text: screenBox.isOpen ? (rootWindow.tr("deployedShort") + " " + gh.screensPct + "%") : (rootWindow.tr("retractedShort") + " 0%"); font.pixelSize: 10; font.bold: true; color: screenBox.isOpen ? "#064E3B" : "#64748B" }
                                     }
                                 }
                             }
@@ -504,7 +503,7 @@ Item {
                                 color: openGhMouse.containsMouse ? "#065F46" : "#047857"
                                 Text {
                                     anchors.centerIn: parent
-                                    text: gcs.trText("openGh") + "  ›"
+                                    text: rootWindow.tr("openGh") + "  ›"
                                     color: "#FFFFFF"
                                     font.pixelSize: 11
                                     font.bold: true
@@ -548,7 +547,7 @@ Item {
             spacing: 4
 
             Text {
-                text: "Simular alerta"
+                text: rootWindow.tr("simAlertTitle")
                 color: "#64748B"
                 font.pixelSize: 10
                 font.bold: true
@@ -557,11 +556,11 @@ Item {
 
             Repeater {
                 model: [
-                    { key: "helada", label: "❄ Fallo Helada (Inv. 2 - Sector A)", code: "ERR-TH01", fg: "#B91C1C", bg: "#FEE2E2", hover: "#FEF2F2" },
-                    { key: "bomba", label: "⚙ Avería Bomba B1 (Inv. 1)", code: "ERR-PM02", fg: "#B91C1C", bg: "#FEE2E2", hover: "#FEF2F2" },
-                    { key: "sensor", label: "📡 Alerta Sensor Suelo (Inv. 3 - Sec. B)", code: "ERR-SN03", fg: "#92400E", bg: "#FDE68A", hover: "#FFFBEB" },
-                    { key: "agua", label: "💧 Corte General de Agua", code: "ERR-HY04", fg: "#B91C1C", bg: "#FEE2E2", hover: "#FEF2F2" },
-                    { key: "reset", label: "✅ Restablecer Todo Normal", code: "", fg: "#047857", bg: "transparent", hover: "#ECFDF5" }
+                    { key: "helada", labelKey: "simFrost", code: "ERR-TH01", fg: "#B91C1C", bg: "#FEE2E2", hover: "#FEF2F2" },
+                    { key: "bomba", labelKey: "simPump", code: "ERR-PM02", fg: "#B91C1C", bg: "#FEE2E2", hover: "#FEF2F2" },
+                    { key: "sensor", labelKey: "simSensor", code: "ERR-SN03", fg: "#92400E", bg: "#FDE68A", hover: "#FFFBEB" },
+                    { key: "agua", labelKey: "simWater", code: "ERR-HY04", fg: "#B91C1C", bg: "#FEE2E2", hover: "#FEF2F2" },
+                    { key: "reset", labelKey: "simReset", code: "", fg: "#047857", bg: "transparent", hover: "#ECFDF5" }
                 ]
                 delegate: Rectangle {
                     width: parent.width; height: 28; radius: 7
@@ -570,7 +569,7 @@ Item {
                     RowLayout {
                         anchors.fill: parent; anchors.leftMargin: 6; anchors.rightMargin: 6
                         Text {
-                            text: modelData.label
+                            text: rootWindow.tr(modelData.labelKey)
                             color: modelData.fg
                             font.pixelSize: 11
                             font.bold: true
@@ -584,9 +583,10 @@ Item {
                                 id: cTxt
                                 anchors.centerIn: parent
                                 text: modelData.code
-                                color: "#0F172A"
+                                color: modelData.fg
                                 font.pixelSize: 9
                                 font.bold: true
+                                font.family: "Consolas"
                             }
                         }
                     }

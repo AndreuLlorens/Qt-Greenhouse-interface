@@ -26,13 +26,13 @@ Item {
 
                 Column {
                     Layout.fillWidth: true
-                    Text { text: "Perfiles de Cultivo y Cosechas"; color: "#0F172A"; font.pixelSize: 15; font.bold: true }
+                    Text { text: rootWindow.tr("cropsTitle"); color: "#0F172A"; font.pixelSize: 15; font.bold: true }
                 }
 
                 Rectangle {
                     height: 30; width: newPfTxt.implicitWidth + 18; radius: 9
                     color: "#047857"
-                    Text { id: newPfTxt; anchors.centerIn: parent; text: "+ Nuevo Perfil"; color: "#FFFFFF"; font.pixelSize: 11; font.bold: true }
+                    Text { id: newPfTxt; anchors.centerIn: parent; text: rootWindow.tr("newProfile"); color: "#FFFFFF"; font.pixelSize: 11; font.bold: true }
                     MouseArea {
                         anchors.fill: parent; cursorShape: Qt.PointingHandCursor
                         onClicked: {
@@ -45,7 +45,7 @@ Item {
                 Rectangle {
                     height: 30; width: newHvTxt.implicitWidth + 18; radius: 9
                     color: "#1E293B"
-                    Text { id: newHvTxt; anchors.centerIn: parent; text: "+ Nueva Cosecha"; color: "#FFFFFF"; font.pixelSize: 11; font.bold: true }
+                    Text { id: newHvTxt; anchors.centerIn: parent; text: rootWindow.tr("newHarvest"); color: "#FFFFFF"; font.pixelSize: 11; font.bold: true }
                     MouseArea {
                         anchors.fill: parent; cursorShape: Qt.PointingHandCursor
                         onClicked: rootWindow.harvestModalOpen = true
@@ -55,7 +55,7 @@ Item {
                 Rectangle {
                     height: 30; width: backCrTxt.implicitWidth + 18; radius: 9
                     color: "#F1F5F9"
-                    Text { id: backCrTxt; anchors.centerIn: parent; text: "← Inicio"; color: "#1E293B"; font.pixelSize: 11; font.bold: true }
+                    Text { id: backCrTxt; anchors.centerIn: parent; text: rootWindow.tr("backHome"); color: "#1E293B"; font.pixelSize: 11; font.bold: true }
                     MouseArea { anchors.fill: parent; cursorShape: Qt.PointingHandCursor; onClicked: gcs.navigateTo("nexo") }
                 }
             }
@@ -85,7 +85,7 @@ Item {
                             Layout.fillWidth: true
                             Text { text: modelData.name; color: "#0F172A"; font.pixelSize: 12; font.bold: true; Layout.fillWidth: true; elide: Text.ElideRight }
                             Text {
-                                text: "Editar"
+                                text: rootWindow.tr("edit")
                                 color: "#047857"; font.pixelSize: 11; font.bold: true
                                 MouseArea {
                                     anchors.fill: parent; cursorShape: Qt.PointingHandCursor
@@ -105,10 +105,10 @@ Item {
 
                         Rectangle { Layout.fillWidth: true; height: 1; color: "#F1F5F9" }
 
-                        RowLayout { Layout.fillWidth: true; Text { text: "Helada / Mín:"; color: "#334155"; font.pixelSize: 10; Layout.fillWidth: true } Text { text: gcs.fmtTemp(modelData.frost) + " / " + gcs.fmtTemp(modelData.tmin); font.pixelSize: 10; font.bold: true; color: "#0F172A" } }
-                        RowLayout { Layout.fillWidth: true; Text { text: "Óptima:"; color: "#334155"; font.pixelSize: 10; Layout.fillWidth: true } Text { text: gcs.fmtTemp(modelData.toptmin) + " — " + gcs.fmtTemp(modelData.toptmax); font.pixelSize: 10; font.bold: true; color: "#0F172A" } }
-                        RowLayout { Layout.fillWidth: true; Text { text: "Máxima / Rad.:"; color: "#334155"; font.pixelSize: 10; Layout.fillWidth: true } Text { text: gcs.fmtTemp(modelData.tmax) + " / " + modelData.rad + " W/m²"; font.pixelSize: 10; font.bold: true; color: "#0F172A" } }
-                        RowLayout { Layout.fillWidth: true; Text { text: "Suelo:"; color: "#334155"; font.pixelSize: 10; Layout.fillWidth: true } Text { text: modelData.smin + "% — " + modelData.smax + "%"; font.pixelSize: 10; font.bold: true; color: "#0F172A" } }
+                        RowLayout { Layout.fillWidth: true; Text { text: rootWindow.tr("frostMin"); color: "#334155"; font.pixelSize: 10; Layout.fillWidth: true } Text { text: gcs.fmtTemp(modelData.frost) + " / " + gcs.fmtTemp(modelData.tmin); font.pixelSize: 10; font.bold: true; color: "#0F172A" } }
+                        RowLayout { Layout.fillWidth: true; Text { text: rootWindow.tr("optimalColon"); color: "#334155"; font.pixelSize: 10; Layout.fillWidth: true } Text { text: gcs.fmtTemp(modelData.toptmin) + " — " + gcs.fmtTemp(modelData.toptmax); font.pixelSize: 10; font.bold: true; color: "#0F172A" } }
+                        RowLayout { Layout.fillWidth: true; Text { text: rootWindow.tr("maxRad"); color: "#334155"; font.pixelSize: 10; Layout.fillWidth: true } Text { text: gcs.fmtTemp(modelData.tmax) + " / " + modelData.rad + " W/m²"; font.pixelSize: 10; font.bold: true; color: "#0F172A" } }
+                        RowLayout { Layout.fillWidth: true; Text { text: rootWindow.tr("soilColon"); color: "#334155"; font.pixelSize: 10; Layout.fillWidth: true } Text { text: modelData.smin + "% — " + modelData.smax + "%"; font.pixelSize: 10; font.bold: true; color: "#0F172A" } }
                     }
                 }
             }
@@ -128,17 +128,17 @@ Item {
                 anchors.left: parent.left; anchors.right: parent.right; anchors.top: parent.top
                 anchors.margins: 8; spacing: 4
 
-                Text { text: "Cosechas Registradas"; color: "#0F172A"; font.pixelSize: 12; font.bold: true }
+                Text { text: rootWindow.tr("registeredHarvests"); color: "#0F172A"; font.pixelSize: 12; font.bold: true }
 
                 Rectangle {
                     Layout.fillWidth: true; Layout.preferredHeight: 26; color: "#F1F5F9"
                     RowLayout {
                         anchors.fill: parent; anchors.leftMargin: 8; anchors.rightMargin: 8
-                        Text { text: "Invernadero / Sector"; font.pixelSize: 10; font.bold: true; color: "#334155"; Layout.preferredWidth: 210 }
-                        Text { text: "Cultivo"; font.pixelSize: 10; font.bold: true; color: "#334155"; Layout.fillWidth: true }
-                        Text { text: "Superficie"; font.pixelSize: 10; font.bold: true; color: "#334155"; Layout.preferredWidth: 100 }
-                        Text { text: "Estimación"; font.pixelSize: 10; font.bold: true; color: "#334155"; Layout.preferredWidth: 100 }
-                        Text { text: "Estado"; font.pixelSize: 10; font.bold: true; color: "#334155"; Layout.preferredWidth: 130 }
+                        Text { text: rootWindow.tr("colGhSector"); font.pixelSize: 10; font.bold: true; color: "#334155"; Layout.preferredWidth: 210 }
+                        Text { text: rootWindow.tr("colCrop"); font.pixelSize: 10; font.bold: true; color: "#334155"; Layout.fillWidth: true }
+                        Text { text: rootWindow.tr("colArea"); font.pixelSize: 10; font.bold: true; color: "#334155"; Layout.preferredWidth: 100 }
+                        Text { text: rootWindow.tr("colEstimate"); font.pixelSize: 10; font.bold: true; color: "#334155"; Layout.preferredWidth: 100 }
+                        Text { text: rootWindow.tr("colState"); font.pixelSize: 10; font.bold: true; color: "#334155"; Layout.preferredWidth: 130 }
                     }
                 }
 

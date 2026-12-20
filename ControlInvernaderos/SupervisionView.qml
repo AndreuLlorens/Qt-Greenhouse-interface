@@ -18,17 +18,17 @@ Item {
     property bool tempIsFrost: gh.tempIntC <= gh.frostThresholdC
     property bool tempIsAlert: !tempIsFrost && (gh.tempIntC < gh.optTempMin || gh.tempIntC > gh.optTempMax)
     property string tempStatusLabel: {
-        if (tempIsFrost) return "Fallo helada"
-        if (gh.tempIntC < gh.optTempMin) return "Alerta baja"
-        if (gh.tempIntC > gh.optTempMax) return "Alerta alta"
-        return "Óptima"
+        if (tempIsFrost) return rootWindow.tr("frostFault")
+        if (gh.tempIntC < gh.optTempMin) return rootWindow.tr("lowAlert")
+        if (gh.tempIntC > gh.optTempMax) return rootWindow.tr("highAlert")
+        return rootWindow.tr("optimalBadge")
     }
 
     property string valvesSummary: {
-        if (gh.valveV1Open && gh.valveV2Open) return "Abiertas (V1 y V2)"
-        if (gh.valveV1Open) return "Abiertas (V1)"
-        if (gh.valveV2Open) return "Abiertas (V2)"
-        return "Cerradas"
+        if (gh.valveV1Open && gh.valveV2Open) return rootWindow.tr("openV1V2")
+        if (gh.valveV1Open) return rootWindow.tr("openV1")
+        if (gh.valveV2Open) return rootWindow.tr("openV2")
+        return rootWindow.tr("closed")
     }
 
     function isFaultValue(statusText, faultFlag) {
@@ -90,7 +90,7 @@ Item {
                     Text {
                         id: backNexoTxt
                         anchors.centerIn: parent
-                        text: "← Inicio"
+                        text: rootWindow.tr("backHome")
                         color: "#1E293B"
                         font.pixelSize: 11
                         font.bold: true
@@ -133,7 +133,7 @@ Item {
                     Text {
                         id: extSupTxt
                         anchors.centerIn: parent
-                        text: "Exterior: " + gcs.fmtTemp(gcs.exteriorTempC) + " · " + gcs.exteriorHumidity + "%"
+                        text: rootWindow.tr("exteriorShort") + ": " + gcs.fmtTemp(gcs.exteriorTempC) + " · " + gcs.exteriorHumidity + "%"
                         color: "#1E293B"
                         font.pixelSize: 11
                         font.bold: true
@@ -146,7 +146,7 @@ Item {
                     Text {
                         id: goCtrlTxt
                         anchors.centerIn: parent
-                        text: "Control Manual →"
+                        text: rootWindow.tr("manualControlArrow")
                         color: "#FFFFFF"
                         font.pixelSize: 11
                         font.bold: true
@@ -201,7 +201,7 @@ Item {
                         Text {
                             id: optRangeTxt
                             anchors.centerIn: parent
-                            text: "Óptimo: " + gcs.fmtTemp(supRoot.gh.optTempMin) + " — " + gcs.fmtTemp(supRoot.gh.optTempMax)
+                            text: rootWindow.tr("optimal") + ": " + gcs.fmtTemp(supRoot.gh.optTempMin) + " — " + gcs.fmtTemp(supRoot.gh.optTempMax)
                             color: "#FFFFFF"
                             font.pixelSize: 11
                             font.bold: true
@@ -243,13 +243,13 @@ Item {
                                         Layout.fillWidth: true
                                         spacing: 2
                                         Text {
-                                            text: "Temperatura interior"
+                                            text: rootWindow.tr("tempInt")
                                             color: "#1E293B"
                                             font.pixelSize: 12
                                             font.bold: true
                                         }
                                         Text {
-                                            text: "Rango óptimo: " + gcs.fmtTemp(supRoot.gh.optTempMin) + " – " + gcs.fmtTemp(supRoot.gh.optTempMax)
+                                            text: rootWindow.tr("optimalRange") + ": " + gcs.fmtTemp(supRoot.gh.optTempMin) + " – " + gcs.fmtTemp(supRoot.gh.optTempMax)
                                             color: "#475569"
                                             font.pixelSize: 11
                                         }
@@ -323,7 +323,7 @@ Item {
                             RowLayout {
                                 Layout.fillWidth: true
                                 Text {
-                                    text: "Humedad int."
+                                    text: rootWindow.tr("humInt")
                                     color: "#334155"
                                     font.pixelSize: 11
                                     font.bold: true
@@ -374,7 +374,7 @@ Item {
                             spacing: 8
 
                             Text {
-                                text: "Hum. suelo (Sectores A / B / C)"
+                                text: rootWindow.tr("soilHum")
                                 color: "#334155"
                                 font.pixelSize: 11
                                 font.bold: true
@@ -472,7 +472,7 @@ Item {
                             RowLayout {
                                 Layout.fillWidth: true
                                 Text {
-                                    text: "Radiación"
+                                    text: rootWindow.tr("radiation")
                                     color: "#334155"
                                     font.pixelSize: 11
                                     font.bold: true
@@ -523,7 +523,7 @@ Item {
 
                             Text {
                                 Layout.alignment: Qt.AlignRight
-                                text: "Crít. (" + supRoot.gh.radiationCritWm2 + " W/m²)"
+                                text: rootWindow.tr("critShort") + " (" + supRoot.gh.radiationCritWm2 + " W/m²)"
                                 color: "#64748B"
                                 font.pixelSize: 10
                                 font.bold: true
@@ -539,7 +539,7 @@ Item {
                         spacing: 10
 
                         Text {
-                            text: "Estado de actuadores"
+                            text: rootWindow.tr("actuatorsStatus")
                             color: "#475569"
                             font.pixelSize: 11
                             font.bold: true
@@ -572,7 +572,7 @@ Item {
                                     anchors.rightMargin: 10
                                     spacing: 5
                                     Text {
-                                        text: "Bomba B1"
+                                        text: rootWindow.tr("pumpB1")
                                         color: pumpB1Card.isFault ? "#7F1D1D" : (pumpB1Card.isOn ? "#064E3B" : "#334155")
                                         font.pixelSize: 11
                                         font.bold: pumpB1Card.isFault
@@ -585,9 +585,9 @@ Item {
                                     Text {
                                         text: pumpB1Card.isFault
                                             ? (gcs.waterCutActive && !supRoot.isFaultValue(supRoot.gh.pumpB1Status, supRoot.gh.pumpB1Fault)
-                                               ? "Bloqueada"
-                                               : supRoot.formatFaultText(supRoot.gh.pumpB1Status, "Avería"))
-                                            : (pumpB1Card.isOn ? "Activa" : "Off")
+                                               ? rootWindow.tr("blockedLabel")
+                                               : supRoot.formatFaultText(supRoot.gh.pumpB1Status, rootWindow.tr("faultLabel")))
+                                            : (pumpB1Card.isOn ? rootWindow.tr("activeStatus") : "Off")
                                         color: pumpB1Card.isFault ? "#7F1D1D" : (pumpB1Card.isOn ? "#047857" : "#64748B")
                                         font.pixelSize: 11
                                         font.bold: true
@@ -617,7 +617,7 @@ Item {
                                     anchors.rightMargin: 10
                                     spacing: 5
                                     Text {
-                                        text: "Válvulas"
+                                        text: rootWindow.tr("valves")
                                         color: valvesCard.isFault ? "#7F1D1D" : (valvesCard.isOn ? "#064E3B" : "#334155")
                                         font.pixelSize: 11
                                         font.bold: valvesCard.isFault
@@ -630,8 +630,8 @@ Item {
                                     Text {
                                         text: valvesCard.isFault
                                             ? (valvesCard.hasStatusFault
-                                               ? supRoot.firstFaultText([supRoot.gh.valveV1Status, supRoot.gh.valveV2Status, supRoot.gh.valvesStatus], "Fallo")
-                                               : "Sin agua")
+                                               ? supRoot.firstFaultText([supRoot.gh.valveV1Status, supRoot.gh.valveV2Status, supRoot.gh.valvesStatus], rootWindow.tr("faultShort"))
+                                               : rootWindow.tr("noWater"))
                                             : supRoot.valvesSummary
                                         color: valvesCard.isFault ? "#7F1D1D" : (valvesCard.isOn ? "#047857" : "#64748B")
                                         font.pixelSize: 11
@@ -640,242 +640,241 @@ Item {
                                     }
                                 }
                             }
-
                             // Tarjeta Calefacción
-                            Rectangle {
-                                id: heatingCard
-                                Layout.fillWidth: true
-                                Layout.preferredHeight: 34
-                                radius: 8
-                                property bool hasStatusFault: supRoot.isFaultValue(supRoot.gh.heatingStatus, supRoot.gh.heatingFault)
-                                property bool isFault: hasStatusFault || (supRoot.tempIsFrost && !supRoot.gh.heatingOn)
-                                property bool isOn: !isFault && supRoot.gh.heatingOn
-                                color: isFault ? "#FEE2E2" : (isOn ? "#ECFDF5" : "#F8FAFC")
-                                border.width: isFault && gcs.highContrast ? 2 : 1
-                                border.color: isFault ? (gcs.highContrast ? "#B91C1C" : "#F87171") : (isOn ? "#6EE7B7" : "#CBD5E1")
+                                                        Rectangle {
+                                                            id: heatingCard
+                                                            Layout.fillWidth: true
+                                                            Layout.preferredHeight: 34
+                                                            radius: 8
+                                                            property bool hasStatusFault: supRoot.isFaultValue(supRoot.gh.heatingStatus, supRoot.gh.heatingFault)
+                                                            property bool isFault: hasStatusFault || (supRoot.tempIsFrost && !supRoot.gh.heatingOn)
+                                                            property bool isOn: !isFault && supRoot.gh.heatingOn
+                                                            color: isFault ? "#FEE2E2" : (isOn ? "#ECFDF5" : "#F8FAFC")
+                                                            border.width: isFault && gcs.highContrast ? 2 : 1
+                                                            border.color: isFault ? (gcs.highContrast ? "#B91C1C" : "#F87171") : (isOn ? "#6EE7B7" : "#CBD5E1")
 
-                                RowLayout {
-                                    anchors.fill: parent
-                                    anchors.leftMargin: 10
-                                    anchors.rightMargin: 10
-                                    spacing: 5
-                                    Text {
-                                        text: "Calefacción"
-                                        color: heatingCard.isFault ? "#7F1D1D" : (heatingCard.isOn ? "#064E3B" : "#334155")
-                                        font.pixelSize: 11
-                                        font.bold: heatingCard.isFault
-                                        Layout.fillWidth: true
-                                    }
-                                    Rectangle {
-                                        width: 6; height: 6; radius: 3
-                                        color: heatingCard.isFault ? "#DC2626" : (heatingCard.isOn ? "#10B981" : "#94A3B8")
-                                    }
-                                    Text {
-                                        text: heatingCard.isFault
-                                            ? (heatingCard.hasStatusFault
-                                               ? supRoot.formatFaultText(supRoot.gh.heatingStatus, "Fallo")
-                                               : "Helada · Off")
-                                            : (heatingCard.isOn ? "On" : "Off")
-                                        color: heatingCard.isFault ? "#7F1D1D" : (heatingCard.isOn ? "#047857" : "#64748B")
-                                        font.pixelSize: 11
-                                        font.bold: true
-                                        elide: Text.ElideRight
+                                                            RowLayout {
+                                                                anchors.fill: parent
+                                                                anchors.leftMargin: 10
+                                                                anchors.rightMargin: 10
+                                                                spacing: 5
+                                                                Text {
+                                                                    text: rootWindow.tr("heating")
+                                                                    color: heatingCard.isFault ? "#7F1D1D" : (heatingCard.isOn ? "#064E3B" : "#334155")
+                                                                    font.pixelSize: 11
+                                                                    font.bold: heatingCard.isFault
+                                                                    Layout.fillWidth: true
+                                                                }
+                                                                Rectangle {
+                                                                    width: 6; height: 6; radius: 3
+                                                                    color: heatingCard.isFault ? "#DC2626" : (heatingCard.isOn ? "#10B981" : "#94A3B8")
+                                                                }
+                                                                Text {
+                                                                    text: heatingCard.isFault
+                                                                        ? (heatingCard.hasStatusFault
+                                                                           ? supRoot.formatFaultText(supRoot.gh.heatingStatus, rootWindow.tr("faultShort"))
+                                                                           : rootWindow.tr("frostOff"))
+                                                                        : (heatingCard.isOn ? "On" : "Off")
+                                                                    color: heatingCard.isFault ? "#7F1D1D" : (heatingCard.isOn ? "#047857" : "#64748B")
+                                                                    font.pixelSize: 11
+                                                                    font.bold: true
+                                                                    elide: Text.ElideRight
+                                                                }
+                                                            }
+                                                        }
+
+                                                        // Tarjeta Ventanas
+                                                        Rectangle {
+                                                            id: windowsCard
+                                                            Layout.fillWidth: true
+                                                            Layout.preferredHeight: 34
+                                                            radius: 8
+                                                            property bool hasStatusFault: supRoot.isFaultValue(supRoot.gh.windowsStatus, supRoot.gh.windowsFault)
+                                                            property bool isFault: hasStatusFault || (supRoot.tempIsFrost && supRoot.gh.windowsPct > 0)
+                                                            property bool isOn: !isFault && supRoot.gh.windowsPct > 0
+                                                            color: isFault ? "#FEE2E2" : (isOn ? "#ECFDF5" : "#F8FAFC")
+                                                            border.width: isFault && gcs.highContrast ? 2 : 1
+                                                            border.color: isFault ? (gcs.highContrast ? "#B91C1C" : "#F87171") : (isOn ? "#6EE7B7" : "#CBD5E1")
+
+                                                            RowLayout {
+                                                                anchors.fill: parent
+                                                                anchors.leftMargin: 10
+                                                                anchors.rightMargin: 10
+                                                                spacing: 5
+                                                                Text {
+                                                                    text: rootWindow.tr("windows")
+                                                                    color: windowsCard.isFault ? "#7F1D1D" : (windowsCard.isOn ? "#064E3B" : "#334155")
+                                                                    font.pixelSize: 11
+                                                                    font.bold: windowsCard.isFault
+                                                                    Layout.fillWidth: true
+                                                                }
+                                                                Rectangle {
+                                                                    width: 6; height: 6; radius: 3
+                                                                    color: windowsCard.isFault ? "#DC2626" : (windowsCard.isOn ? "#10B981" : "#94A3B8")
+                                                                }
+                                                                Text {
+                                                                    text: windowsCard.isFault
+                                                                        ? (windowsCard.hasStatusFault
+                                                                           ? supRoot.formatFaultText(supRoot.gh.windowsStatus, rootWindow.tr("faultShort"))
+                                                                           : (rootWindow.tr("criticalWord") + " " + supRoot.gh.windowsPct + "%"))
+                                                                        : (windowsCard.isOn ? (rootWindow.tr("open") + " " + supRoot.gh.windowsPct + "%") : (rootWindow.tr("closed") + " 0%"))
+                                                                    color: windowsCard.isFault ? "#7F1D1D" : (windowsCard.isOn ? "#047857" : "#64748B")
+                                                                    font.pixelSize: 11
+                                                                    font.bold: true
+                                                                    elide: Text.ElideRight
+                                                                }
+                                                            }
+                                                        }
+                                                    }
+
+                                                    // Tarjeta Mallas de sombreo (ancho completo)
+                                                    Rectangle {
+                                                        id: screensCard
+                                                        Layout.fillWidth: true
+                                                        Layout.preferredHeight: 34
+                                                        radius: 8
+                                                        property bool hasStatusFault: supRoot.isFaultValue(supRoot.gh.screensStatus, supRoot.gh.screensFault)
+                                                        property bool isFault: hasStatusFault || (supRoot.gh.radiationWm2 >= supRoot.gh.radiationCritWm2 && supRoot.gh.screensPct === 0)
+                                                        property bool isOn: !isFault && supRoot.gh.screensPct > 0
+                                                        color: isFault ? "#FEE2E2" : (isOn ? "#ECFDF5" : "#F8FAFC")
+                                                        border.width: isFault && gcs.highContrast ? 2 : 1
+                                                        border.color: isFault ? (gcs.highContrast ? "#B91C1C" : "#F87171") : (isOn ? "#6EE7B7" : "#CBD5E1")
+
+                                                        RowLayout {
+                                                            anchors.fill: parent
+                                                            anchors.leftMargin: 10
+                                                            anchors.rightMargin: 10
+                                                            spacing: 5
+                                                            Text {
+                                                                text: rootWindow.tr("shadeScreens")
+                                                                color: screensCard.isFault ? "#7F1D1D" : (screensCard.isOn ? "#064E3B" : "#334155")
+                                                                font.pixelSize: 11
+                                                                font.bold: screensCard.isFault
+                                                                Layout.fillWidth: true
+                                                            }
+                                                            Rectangle {
+                                                                width: 6; height: 6; radius: 3
+                                                                color: screensCard.isFault ? "#DC2626" : (screensCard.isOn ? "#10B981" : "#94A3B8")
+                                                            }
+                                                            Text {
+                                                                text: screensCard.isFault
+                                                                    ? (screensCard.hasStatusFault
+                                                                       ? supRoot.formatFaultText(supRoot.gh.screensStatus, rootWindow.tr("faultShort"))
+                                                                       : (rootWindow.tr("criticalRetracted") + " " + supRoot.gh.screensPct + "%"))
+                                                                    : (screensCard.isOn ? (rootWindow.tr("deployedShort") + " " + supRoot.gh.screensPct + "%") : (rootWindow.tr("retracted") + " 0%"))
+                                                                color: screensCard.isFault ? "#7F1D1D" : (screensCard.isOn ? "#047857" : "#64748B")
+                                                                font.pixelSize: 11
+                                                                font.bold: true
+                                                                elide: Text.ElideRight
+                                                            }
+                                                        }
+                                                    }
+
+                                                    // Cuadro de Detalle de bombas y válvulas
+                                                    Rectangle {
+                                                        Layout.fillWidth: true
+                                                        Layout.preferredHeight: 122
+                                                        radius: 10
+                                                        color: "#F8FAFC"
+                                                        border.width: 1
+                                                        border.color: "#E2E8F0"
+
+                                                        ColumnLayout {
+                                                            anchors.fill: parent
+                                                            anchors.margins: 12
+                                                            spacing: 8
+
+                                                            Text {
+                                                                text: rootWindow.tr("pumpsValvesDetail")
+                                                                color: "#475569"
+                                                                font.pixelSize: 11
+                                                                font.bold: true
+                                                            }
+
+                                                            RowLayout {
+                                                                id: b1DetailRow
+                                                                Layout.fillWidth: true
+                                                                property bool b1StatusFault: (supRoot.gh.pumpB1Status !== undefined && supRoot.gh.pumpB1Status !== "OK")
+                                                                    || supRoot.isFaultValue(supRoot.gh.pumpB1Status, supRoot.gh.pumpB1Fault)
+                                                                property bool b1Fault: gcs.waterCutActive || b1StatusFault
+                                                                property bool b1Active: !b1Fault && supRoot.gh.pumpB1On
+                                                                Text {
+                                                                    text: rootWindow.tr("mainPumpB1")
+                                                                    color: b1DetailRow.b1Fault ? "#7F1D1D" : "#334155"
+                                                                    font.pixelSize: 12
+                                                                    Layout.fillWidth: true
+                                                                }
+                                                                Text {
+                                                                    text: (b1DetailRow.b1Fault
+                                                                        ? (b1DetailRow.b1StatusFault
+                                                                           ? supRoot.formatFaultText(supRoot.gh.pumpB1Status, rootWindow.tr("faultLabel"))
+                                                                           : rootWindow.tr("blockedLabel"))
+                                                                        : rootWindow.tr("operational")) + " (" + (b1DetailRow.b1Active ? "ON" : "OFF") + ")"
+                                                                    color: b1DetailRow.b1Fault ? "#B91C1C" : (b1DetailRow.b1Active ? "#047857" : "#64748B")
+                                                                    font.pixelSize: 12
+                                                                    font.bold: true
+                                                                }
+                                                            }
+
+                                                            RowLayout {
+                                                                id: b2DetailRow
+                                                                Layout.fillWidth: true
+                                                                property bool b2StatusFault: supRoot.isFaultValue(supRoot.gh.pumpB2Status, supRoot.gh.pumpB2Fault)
+                                                                property bool b2Fault: gcs.waterCutActive || b2StatusFault
+                                                                property bool b2Active: !b2Fault && supRoot.gh.pumpB2On
+                                                                Text {
+                                                                    text: rootWindow.tr("backupPumpB2")
+                                                                    color: b2DetailRow.b2Fault ? "#7F1D1D" : "#334155"
+                                                                    font.pixelSize: 12
+                                                                    Layout.fillWidth: true
+                                                                }
+                                                                Text {
+                                                                    text: b2DetailRow.b2Fault
+                                                                        ? (b2DetailRow.b2StatusFault
+                                                                           ? (supRoot.formatFaultText(supRoot.gh.pumpB2Status, rootWindow.tr("faultLabel")) + " (OFF)")
+                                                                           : (rootWindow.tr("noWater") + " (OFF)"))
+                                                                        : (b2DetailRow.b2Active ? rootWindow.tr("onActive") : rootWindow.tr("offStandby"))
+                                                                    color: b2DetailRow.b2Fault ? "#B91C1C" : (b2DetailRow.b2Active ? "#047857" : "#64748B")
+                                                                    font.pixelSize: 12
+                                                                    font.bold: true
+                                                                }
+                                                            }
+
+                                                            RowLayout {
+                                                                id: valvesDetailRow
+                                                                Layout.fillWidth: true
+                                                                property bool v1StatusFault: supRoot.isFaultValue(supRoot.gh.valveV1Status, supRoot.gh.valveV1Fault)
+                                                                    || supRoot.isFaultValue(supRoot.gh.valvesStatus, supRoot.gh.valvesFault)
+                                                                property bool v2StatusFault: supRoot.isFaultValue(supRoot.gh.valveV2Status, supRoot.gh.valveV2Fault)
+                                                                    || supRoot.isFaultValue(supRoot.gh.valvesStatus, supRoot.gh.valvesFault)
+                                                                property bool v1Fault: gcs.waterCutActive || v1StatusFault
+                                                                property bool v2Fault: gcs.waterCutActive || v2StatusFault
+                                                                property bool anyFault: v1Fault || v2Fault
+                                                                property bool anyValveOpen: !anyFault && (supRoot.gh.valveV1Open || supRoot.gh.valveV2Open)
+                                                                property string v1Txt: v1Fault
+                                                                    ? (v1StatusFault ? supRoot.firstFaultText([supRoot.gh.valveV1Status, supRoot.gh.valvesStatus], rootWindow.tr("faultShort")) : rootWindow.tr("noWater"))
+                                                                    : (supRoot.gh.valveV1Open ? rootWindow.tr("openSingle") : rootWindow.tr("closedSingle"))
+                                                                property string v2Txt: v2Fault
+                                                                    ? (v2StatusFault ? supRoot.firstFaultText([supRoot.gh.valveV2Status, supRoot.gh.valvesStatus], rootWindow.tr("faultShort")) : rootWindow.tr("noWater"))
+                                                                    : (supRoot.gh.valveV2Open ? rootWindow.tr("openSingle") : rootWindow.tr("closedSingle"))
+                                                                Text {
+                                                                    text: rootWindow.tr("valvesV1V2Label")
+                                                                    color: valvesDetailRow.anyFault ? "#7F1D1D" : "#334155"
+                                                                    font.pixelSize: 12
+                                                                    Layout.fillWidth: true
+                                                                }
+                                                                Text {
+                                                                    text: valvesDetailRow.v1Txt + " / " + valvesDetailRow.v2Txt
+                                                                    color: valvesDetailRow.anyFault ? "#B91C1C" : (valvesDetailRow.anyValveOpen ? "#047857" : "#64748B")
+                                                                    font.pixelSize: 12
+                                                                    font.bold: true
+                                                                }
+                                                            }
+                                                        }
+                                                    }
+                                                }
+                                            }
+                                        }
                                     }
                                 }
                             }
-
-                            // Tarjeta Ventanas
-                            Rectangle {
-                                id: windowsCard
-                                Layout.fillWidth: true
-                                Layout.preferredHeight: 34
-                                radius: 8
-                                property bool hasStatusFault: supRoot.isFaultValue(supRoot.gh.windowsStatus, supRoot.gh.windowsFault)
-                                property bool isFault: hasStatusFault || (supRoot.tempIsFrost && supRoot.gh.windowsPct > 0)
-                                property bool isOn: !isFault && supRoot.gh.windowsPct > 0
-                                color: isFault ? "#FEE2E2" : (isOn ? "#ECFDF5" : "#F8FAFC")
-                                border.width: isFault && gcs.highContrast ? 2 : 1
-                                border.color: isFault ? (gcs.highContrast ? "#B91C1C" : "#F87171") : (isOn ? "#6EE7B7" : "#CBD5E1")
-
-                                RowLayout {
-                                    anchors.fill: parent
-                                    anchors.leftMargin: 10
-                                    anchors.rightMargin: 10
-                                    spacing: 5
-                                    Text {
-                                        text: "Ventanas"
-                                        color: windowsCard.isFault ? "#7F1D1D" : (windowsCard.isOn ? "#064E3B" : "#334155")
-                                        font.pixelSize: 11
-                                        font.bold: windowsCard.isFault
-                                        Layout.fillWidth: true
-                                    }
-                                    Rectangle {
-                                        width: 6; height: 6; radius: 3
-                                        color: windowsCard.isFault ? "#DC2626" : (windowsCard.isOn ? "#10B981" : "#94A3B8")
-                                    }
-                                    Text {
-                                        text: windowsCard.isFault
-                                            ? (windowsCard.hasStatusFault
-                                               ? supRoot.formatFaultText(supRoot.gh.windowsStatus, "Fallo")
-                                               : ("Crítico " + supRoot.gh.windowsPct + "%"))
-                                            : (windowsCard.isOn ? ("Abiertas " + supRoot.gh.windowsPct + "%") : "Cerradas 0%")
-                                        color: windowsCard.isFault ? "#7F1D1D" : (windowsCard.isOn ? "#047857" : "#64748B")
-                                        font.pixelSize: 11
-                                        font.bold: true
-                                        elide: Text.ElideRight
-                                    }
-                                }
-                            }
-                        }
-
-                        // Tarjeta Mallas de sombreo (ancho completo)
-                        Rectangle {
-                            id: screensCard
-                            Layout.fillWidth: true
-                            Layout.preferredHeight: 34
-                            radius: 8
-                            property bool hasStatusFault: supRoot.isFaultValue(supRoot.gh.screensStatus, supRoot.gh.screensFault)
-                            property bool isFault: hasStatusFault || (supRoot.gh.radiationWm2 >= supRoot.gh.radiationCritWm2 && supRoot.gh.screensPct === 0)
-                            property bool isOn: !isFault && supRoot.gh.screensPct > 0
-                            color: isFault ? "#FEE2E2" : (isOn ? "#ECFDF5" : "#F8FAFC")
-                            border.width: isFault && gcs.highContrast ? 2 : 1
-                            border.color: isFault ? (gcs.highContrast ? "#B91C1C" : "#F87171") : (isOn ? "#6EE7B7" : "#CBD5E1")
-
-                            RowLayout {
-                                anchors.fill: parent
-                                anchors.leftMargin: 10
-                                anchors.rightMargin: 10
-                                spacing: 5
-                                Text {
-                                    text: "Mallas de sombreo"
-                                    color: screensCard.isFault ? "#7F1D1D" : (screensCard.isOn ? "#064E3B" : "#334155")
-                                    font.pixelSize: 11
-                                    font.bold: screensCard.isFault
-                                    Layout.fillWidth: true
-                                }
-                                Rectangle {
-                                    width: 6; height: 6; radius: 3
-                                    color: screensCard.isFault ? "#DC2626" : (screensCard.isOn ? "#10B981" : "#94A3B8")
-                                }
-                                Text {
-                                    text: screensCard.isFault
-                                        ? (screensCard.hasStatusFault
-                                           ? supRoot.formatFaultText(supRoot.gh.screensStatus, "Fallo")
-                                           : ("Crítico · Recogidas " + supRoot.gh.screensPct + "%"))
-                                        : (screensCard.isOn ? ("Despleg. " + supRoot.gh.screensPct + "%") : "Recogidas 0%")
-                                    color: screensCard.isFault ? "#7F1D1D" : (screensCard.isOn ? "#047857" : "#64748B")
-                                    font.pixelSize: 11
-                                    font.bold: true
-                                    elide: Text.ElideRight
-                                }
-                            }
-                        }
-
-                        // Cuadro de Detalle de bombas y válvulas
-                        Rectangle {
-                            Layout.fillWidth: true
-                            Layout.preferredHeight: 122
-                            radius: 10
-                            color: "#F8FAFC"
-                            border.width: 1
-                            border.color: "#E2E8F0"
-
-                            ColumnLayout {
-                                anchors.fill: parent
-                                anchors.margins: 12
-                                spacing: 8
-
-                                Text {
-                                    text: "Detalle de bombas y válvulas"
-                                    color: "#475569"
-                                    font.pixelSize: 11
-                                    font.bold: true
-                                }
-
-                                RowLayout {
-                                    id: b1DetailRow
-                                    Layout.fillWidth: true
-                                    property bool b1StatusFault: (supRoot.gh.pumpB1Status !== undefined && supRoot.gh.pumpB1Status !== "OK")
-                                        || supRoot.isFaultValue(supRoot.gh.pumpB1Status, supRoot.gh.pumpB1Fault)
-                                    property bool b1Fault: gcs.waterCutActive || b1StatusFault
-                                    property bool b1Active: !b1Fault && supRoot.gh.pumpB1On
-                                    Text {
-                                        text: "Bomba principal B1:"
-                                        color: b1DetailRow.b1Fault ? "#7F1D1D" : "#334155"
-                                        font.pixelSize: 12
-                                        Layout.fillWidth: true
-                                    }
-                                    Text {
-                                        text: (b1DetailRow.b1Fault
-                                            ? (b1DetailRow.b1StatusFault
-                                               ? supRoot.formatFaultText(supRoot.gh.pumpB1Status, "Avería")
-                                               : "Bloqueada")
-                                            : "Operativa") + " (" + (b1DetailRow.b1Active ? "ON" : "OFF") + ")"
-                                        color: b1DetailRow.b1Fault ? "#B91C1C" : (b1DetailRow.b1Active ? "#047857" : "#64748B")
-                                        font.pixelSize: 12
-                                        font.bold: true
-                                    }
-                                }
-
-                                RowLayout {
-                                    id: b2DetailRow
-                                    Layout.fillWidth: true
-                                    property bool b2StatusFault: supRoot.isFaultValue(supRoot.gh.pumpB2Status, supRoot.gh.pumpB2Fault)
-                                    property bool b2Fault: gcs.waterCutActive || b2StatusFault
-                                    property bool b2Active: !b2Fault && supRoot.gh.pumpB2On
-                                    Text {
-                                        text: "Bomba respaldo B2:"
-                                        color: b2DetailRow.b2Fault ? "#7F1D1D" : "#334155"
-                                        font.pixelSize: 12
-                                        Layout.fillWidth: true
-                                    }
-                                    Text {
-                                        text: b2DetailRow.b2Fault
-                                            ? (b2DetailRow.b2StatusFault
-                                               ? (supRoot.formatFaultText(supRoot.gh.pumpB2Status, "Avería") + " (OFF)")
-                                               : "Sin agua (OFF)")
-                                            : (b2DetailRow.b2Active ? "ON (activa)" : "OFF (en espera)")
-                                        color: b2DetailRow.b2Fault ? "#B91C1C" : (b2DetailRow.b2Active ? "#047857" : "#64748B")
-                                        font.pixelSize: 12
-                                        font.bold: true
-                                    }
-                                }
-
-                                RowLayout {
-                                    id: valvesDetailRow
-                                    Layout.fillWidth: true
-                                    property bool v1StatusFault: supRoot.isFaultValue(supRoot.gh.valveV1Status, supRoot.gh.valveV1Fault)
-                                        || supRoot.isFaultValue(supRoot.gh.valvesStatus, supRoot.gh.valvesFault)
-                                    property bool v2StatusFault: supRoot.isFaultValue(supRoot.gh.valveV2Status, supRoot.gh.valveV2Fault)
-                                        || supRoot.isFaultValue(supRoot.gh.valvesStatus, supRoot.gh.valvesFault)
-                                    property bool v1Fault: gcs.waterCutActive || v1StatusFault
-                                    property bool v2Fault: gcs.waterCutActive || v2StatusFault
-                                    property bool anyFault: v1Fault || v2Fault
-                                    property bool anyValveOpen: !anyFault && (supRoot.gh.valveV1Open || supRoot.gh.valveV2Open)
-                                    property string v1Txt: v1Fault
-                                        ? (v1StatusFault ? supRoot.firstFaultText([supRoot.gh.valveV1Status, supRoot.gh.valvesStatus], "Fallo") : "Sin agua")
-                                        : (supRoot.gh.valveV1Open ? "Abierta" : "Cerrada")
-                                    property string v2Txt: v2Fault
-                                        ? (v2StatusFault ? supRoot.firstFaultText([supRoot.gh.valveV2Status, supRoot.gh.valvesStatus], "Fallo") : "Sin agua")
-                                        : (supRoot.gh.valveV2Open ? "Abierta" : "Cerrada")
-                                    Text {
-                                        text: "Válvula V1 / Válvula V2:"
-                                        color: valvesDetailRow.anyFault ? "#7F1D1D" : "#334155"
-                                        font.pixelSize: 12
-                                        Layout.fillWidth: true
-                                    }
-                                    Text {
-                                        text: valvesDetailRow.v1Txt + " / " + valvesDetailRow.v2Txt
-                                        color: valvesDetailRow.anyFault ? "#B91C1C" : (valvesDetailRow.anyValveOpen ? "#047857" : "#64748B")
-                                        font.pixelSize: 12
-                                        font.bold: true
-                                    }
-                                }
-                            }
-                        }
-                    }
-                }
-            }
-        }
-    }
-}

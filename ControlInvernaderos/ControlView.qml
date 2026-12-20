@@ -126,8 +126,8 @@ Item {
                         spacing: 1
                         Text {
                             text: ctrlRoot.pendingAction === "heating"
-                                  ? "Ventanas cenitales abiertas"
-                                  : "Calefacción encendida"
+                                  ? rootWindow.tr("conflictTitleHeating")
+                                  : rootWindow.tr("conflictTitleWindows")
                             color: "#0F172A"
                             font.pixelSize: 14
                             font.bold: true
@@ -154,8 +154,8 @@ Item {
                     font.pixelSize: 12
                     lineHeight: 1.25
                     text: ctrlRoot.pendingAction === "heating"
-                          ? ("Las ventanas cenitales están abiertas (" + ctrlRoot.pendingCurrentPct + "%), por lo que encender la calefacción provocará pérdida de temperatura.\n\nAntes de continuar con la acción, ¿desea encender la calefacción?")
-                          : ("La calefacción está encendida, por lo que abrir las ventanas cenitales (del " + ctrlRoot.pendingCurrentPct + "% al " + ctrlRoot.pendingTargetPct + "%) provocará pérdida de temperatura.\n\nAntes de continuar con la acción, ¿desea abrir las ventanas?")
+                          ? rootWindow.tr("conflictMsgHeating").replace("%1", ctrlRoot.pendingCurrentPct)
+                          : rootWindow.tr("conflictMsgWindows").replace("%1", ctrlRoot.pendingCurrentPct).replace("%2", ctrlRoot.pendingTargetPct)
                 }
 
                 RowLayout {
@@ -174,7 +174,7 @@ Item {
                         Text {
                             id: cancelBtnTxt
                             anchors.centerIn: parent
-                            text: "Cancelar"
+                            text: rootWindow.tr("cancel")
                             color: "#334155"
                             font.pixelSize: 11
                             font.bold: true
@@ -194,7 +194,7 @@ Item {
                         Text {
                             id: confirmBtnTxt
                             anchors.centerIn: parent
-                            text: ctrlRoot.pendingAction === "heating" ? "Encender" : "Abrir"
+                            text: ctrlRoot.pendingAction === "heating" ? rootWindow.tr("turnOn") : rootWindow.tr("openAction")
                             color: "#FFFFFF"
                             font.pixelSize: 11
                             font.bold: true
@@ -334,13 +334,13 @@ Item {
 
                 Column {
                     Layout.fillWidth: true
-                    Text { text: "Control Manual de Actuadores"; color: "#0F172A"; font.pixelSize: 15; font.bold: true }
+                    Text { text: rootWindow.tr("controlTitle"); color: "#0F172A"; font.pixelSize: 15; font.bold: true }
                 }
 
                 Rectangle {
                     height: 28; width: backCtrlTxt.implicitWidth + 18; radius: 8
                     color: "#F1F5F9"
-                    Text { id: backCtrlTxt; anchors.centerIn: parent; text: "← Inicio"; color: "#1E293B"; font.pixelSize: 11; font.bold: true }
+                    Text { id: backCtrlTxt; anchors.centerIn: parent; text: rootWindow.tr("backHome"); color: "#1E293B"; font.pixelSize: 11; font.bold: true }
                     MouseArea { anchors.fill: parent; cursorShape: Qt.PointingHandCursor; onClicked: gcs.navigateTo("nexo") }
                 }
             }
@@ -414,7 +414,7 @@ Item {
                                         Layout.fillWidth: true
                                         Rectangle { width: 7; height: 7; radius: 4; color: b1Blocked ? "#DC2626" : (b1Active ? "#10B981" : "#94A3B8") }
                                         Text {
-                                            text: "Bomba B1 (" + (gcs.waterCutActive ? "Bloqueada RF-69" : (b1Active ? "Encendida" : (gh.pumpB1Status === "OK" ? "Apagada" : gh.pumpB1Status))) + ")"
+                                            text: rootWindow.tr("pumpB1") + " (" + (gcs.waterCutActive ? rootWindow.tr("blockedRF69") : (b1Active ? rootWindow.tr("stateOn") : (gh.pumpB1Status === "OK" ? rootWindow.tr("stateOff") : gh.pumpB1Status))) + ")"
                                             color: b1Blocked ? "#B91C1C" : "#0F172A"
                                             font.pixelSize: 10; font.bold: true
                                             elide: Text.ElideRight
@@ -439,8 +439,6 @@ Item {
                                         }
                                     }
 
-
-
                                     Rectangle { Layout.fillWidth: true; height: 1; color: "#E2E8F0" }
 
                                     // Bomba B2
@@ -448,7 +446,7 @@ Item {
                                         Layout.fillWidth: true
                                         Rectangle { width: 7; height: 7; radius: 4; color: gh.pumpB2On ? "#10B981" : "#94A3B8" }
                                         Text {
-                                            text: "Bomba B2 (" + (gh.pumpB2On ? "Encendida" : "Apagada") + ")"
+                                            text: rootWindow.tr("pumpB2") + " (" + (gh.pumpB2On ? rootWindow.tr("stateOn") : rootWindow.tr("stateOff")) + ")"
                                             color: "#0F172A"; font.pixelSize: 10; font.bold: true; Layout.fillWidth: true
                                         }
                                         Rectangle {
@@ -483,19 +481,19 @@ Item {
                                     RowLayout {
                                         Layout.fillWidth: true
                                         Rectangle { width: 7; height: 7; radius: 4; color: gh.valveV1Open ? "#10B981" : "#94A3B8" }
-                                        Text { text: "Válvula V1 (" + (gh.valveV1Open ? "Abierta" : "Cerrada") + ")"; color: "#0F172A"; font.pixelSize: 10; font.bold: true; Layout.fillWidth: true }
+                                        Text { text: rootWindow.tr("valveV1") + " (" + (gh.valveV1Open ? rootWindow.tr("openSingle") : rootWindow.tr("closedSingle")) + ")"; color: "#0F172A"; font.pixelSize: 10; font.bold: true; Layout.fillWidth: true }
                                         Rectangle {
                                             height: 22; width: 62; radius: 6
                                             color: gh.valveV1Open ? "#ECFDF5" : "#F8FAFC"
                                             border.width: 1; border.color: gh.valveV1Open ? "#059669" : "#CBD5E1"
-                                            Text { anchors.centerIn: parent; text: (gh.valveV1Open ? "◉ " : "○ ") + "Abierta"; color: gh.valveV1Open ? "#065F46" : "#64748B"; font.pixelSize: 9; font.bold: true }
+                                            Text { anchors.centerIn: parent; text: (gh.valveV1Open ? "◉ " : "○ ") + rootWindow.tr("openSingle"); color: gh.valveV1Open ? "#065F46" : "#64748B"; font.pixelSize: 9; font.bold: true }
                                             MouseArea { anchors.fill: parent; cursorShape: Qt.PointingHandCursor; onClicked: gcs.setValveState(gh.id, 1, true) }
                                         }
                                         Rectangle {
                                             height: 22; width: 64; radius: 6
                                             color: !gh.valveV1Open ? "#E2E8F0" : "#F8FAFC"
                                             border.width: 1; border.color: !gh.valveV1Open ? "#94A3B8" : "#CBD5E1"
-                                            Text { anchors.centerIn: parent; text: (!gh.valveV1Open ? "◉ " : "○ ") + "Cerrada"; color: !gh.valveV1Open ? "#334155" : "#64748B"; font.pixelSize: 9; font.bold: true }
+                                            Text { anchors.centerIn: parent; text: (!gh.valveV1Open ? "◉ " : "○ ") + rootWindow.tr("closedSingle"); color: !gh.valveV1Open ? "#334155" : "#64748B"; font.pixelSize: 9; font.bold: true }
                                             MouseArea { anchors.fill: parent; cursorShape: Qt.PointingHandCursor; onClicked: gcs.setValveState(gh.id, 1, false) }
                                         }
                                     }
@@ -505,19 +503,19 @@ Item {
                                     RowLayout {
                                         Layout.fillWidth: true
                                         Rectangle { width: 7; height: 7; radius: 4; color: gh.valveV2Open ? "#10B981" : "#94A3B8" }
-                                        Text { text: "Válvula V2 (" + (gh.valveV2Open ? "Abierta" : "Cerrada") + ")"; color: "#0F172A"; font.pixelSize: 10; font.bold: true; Layout.fillWidth: true }
+                                        Text { text: rootWindow.tr("valveV2") + " (" + (gh.valveV2Open ? rootWindow.tr("openSingle") : rootWindow.tr("closedSingle")) + ")"; color: "#0F172A"; font.pixelSize: 10; font.bold: true; Layout.fillWidth: true }
                                         Rectangle {
                                             height: 22; width: 62; radius: 6
                                             color: gh.valveV2Open ? "#ECFDF5" : "#F8FAFC"
                                             border.width: 1; border.color: gh.valveV2Open ? "#059669" : "#CBD5E1"
-                                            Text { anchors.centerIn: parent; text: (gh.valveV2Open ? "◉ " : "○ ") + "Abierta"; color: gh.valveV2Open ? "#065F46" : "#64748B"; font.pixelSize: 9; font.bold: true }
+                                            Text { anchors.centerIn: parent; text: (gh.valveV2Open ? "◉ " : "○ ") + rootWindow.tr("openSingle"); color: gh.valveV2Open ? "#065F46" : "#64748B"; font.pixelSize: 9; font.bold: true }
                                             MouseArea { anchors.fill: parent; cursorShape: Qt.PointingHandCursor; onClicked: gcs.setValveState(gh.id, 2, true) }
                                         }
                                         Rectangle {
                                             height: 22; width: 64; radius: 6
                                             color: !gh.valveV2Open ? "#E2E8F0" : "#F8FAFC"
                                             border.width: 1; border.color: !gh.valveV2Open ? "#94A3B8" : "#CBD5E1"
-                                            Text { anchors.centerIn: parent; text: (!gh.valveV2Open ? "◉ " : "○ ") + "Cerrada"; color: !gh.valveV2Open ? "#334155" : "#64748B"; font.pixelSize: 9; font.bold: true }
+                                            Text { anchors.centerIn: parent; text: (!gh.valveV2Open ? "◉ " : "○ ") + rootWindow.tr("closedSingle"); color: !gh.valveV2Open ? "#334155" : "#64748B"; font.pixelSize: 9; font.bold: true }
                                             MouseArea { anchors.fill: parent; cursorShape: Qt.PointingHandCursor; onClicked: gcs.setValveState(gh.id, 2, false) }
                                         }
                                     }
@@ -539,7 +537,7 @@ Item {
                                         Layout.fillWidth: true
                                         Rectangle { width: 7; height: 7; radius: 4; color: gh.windowsPct > 0 ? "#10B981" : "#94A3B8" }
                                         Text {
-                                            text: "Ventanas cenitales (" + (gh.windowsPct > 0 ? ("Abiertas " + gh.windowsPct + "%") : "Cerradas 0%") + ")"
+                                            text: rootWindow.tr("roofWindows") + " (" + (gh.windowsPct > 0 ? (rootWindow.tr("open") + " " + gh.windowsPct + "%") : (rootWindow.tr("closed") + " 0%")) + ")"
                                             color: "#0F172A"; font.pixelSize: 10; font.bold: true; Layout.fillWidth: true
                                         }
                                         Rectangle {
@@ -553,7 +551,7 @@ Item {
                                     RowLayout {
                                         Layout.fillWidth: true
                                         Text {
-                                            text: "0% Cerrar"
+                                            text: rootWindow.tr("close0")
                                             color: "#475569"; font.pixelSize: 9; font.bold: true
                                             MouseArea { anchors.fill: parent; cursorShape: Qt.PointingHandCursor; onClicked: ctrlRoot.requestWindowsChange(gh, gh.windowsPct - 10) }
                                         }
@@ -561,7 +559,7 @@ Item {
                                         Text { text: "0% → 100%"; color: "#64748B"; font.pixelSize: 9; font.bold: true }
                                         Item { Layout.fillWidth: true }
                                         Text {
-                                            text: "Abrir 100%"
+                                            text: rootWindow.tr("open100")
                                             color: "#475569"; font.pixelSize: 9; font.bold: true
                                             MouseArea { anchors.fill: parent; cursorShape: Qt.PointingHandCursor; onClicked: ctrlRoot.requestWindowsChange(gh, gh.windowsPct + 10) }
                                         }
@@ -591,7 +589,7 @@ Item {
                                     RowLayout {
                                         Layout.fillWidth: true
                                         Rectangle { width: 7; height: 7; radius: 4; color: gh.heatingOn ? "#10B981" : "#94A3B8" }
-                                        Text { text: "Calefacción (" + (gh.heatingOn ? "Encendida" : "Apagada") + ")"; color: "#0F172A"; font.pixelSize: 10; font.bold: true; Layout.fillWidth: true }
+                                        Text { text: rootWindow.tr("heating") + " (" + (gh.heatingOn ? rootWindow.tr("stateOn") : rootWindow.tr("stateOff")) + ")"; color: "#0F172A"; font.pixelSize: 10; font.bold: true; Layout.fillWidth: true }
                                         Rectangle {
                                             height: 22; width: 44; radius: 6
                                             color: gh.heatingOn ? "#ECFDF5" : "#F8FAFC"
@@ -609,7 +607,7 @@ Item {
                                     }
 
                                     Text {
-                                        text: "(Ventanas: " + (gh.windowsPct > 0 ? ("Abiertas " + gh.windowsPct + "%") : "Cerradas 0%") + ")"
+                                        text: "(" + rootWindow.tr("windows") + ": " + (gh.windowsPct > 0 ? (rootWindow.tr("open") + " " + gh.windowsPct + "%") : (rootWindow.tr("closed") + " 0%")) + ")"
                                         color: "#64748B"; font.pixelSize: 9
                                     }
                                 }
@@ -630,7 +628,7 @@ Item {
                                         Layout.fillWidth: true
                                         Rectangle { width: 7; height: 7; radius: 4; color: gh.screensPct > 0 ? "#10B981" : "#94A3B8" }
                                         Text {
-                                            text: "Mallas de sombreo (" + (gh.screensPct > 0 ? ("Desplegadas " + gh.screensPct + "%") : "Recogidas 0%") + ")"
+                                            text: rootWindow.tr("shadeScreens") + " (" + (gh.screensPct > 0 ? (rootWindow.tr("deployed") + " " + gh.screensPct + "%") : (rootWindow.tr("retracted") + " 0%")) + ")"
                                             color: "#0F172A"; font.pixelSize: 10; font.bold: true; Layout.fillWidth: true
                                         }
                                         Rectangle {
@@ -644,7 +642,7 @@ Item {
                                     RowLayout {
                                         Layout.fillWidth: true
                                         Text {
-                                            text: "0% Recoger"
+                                            text: rootWindow.tr("retract0")
                                             color: "#475569"; font.pixelSize: 9; font.bold: true
                                             MouseArea { anchors.fill: parent; cursorShape: Qt.PointingHandCursor; onClicked: gcs.updatePctActuator(gh.id, "screensPct", gh.screensPct - 10) }
                                         }
@@ -652,7 +650,7 @@ Item {
                                         Text { text: "0% → 100%"; color: "#64748B"; font.pixelSize: 9; font.bold: true }
                                         Item { Layout.fillWidth: true }
                                         Text {
-                                            text: "Desplegar 100%"
+                                            text: rootWindow.tr("deploy100")
                                             color: "#475569"; font.pixelSize: 9; font.bold: true
                                             MouseArea { anchors.fill: parent; cursorShape: Qt.PointingHandCursor; onClicked: gcs.updatePctActuator(gh.id, "screensPct", gh.screensPct + 10) }
                                         }
