@@ -26,7 +26,7 @@ GreenhouseController::GreenhouseController(QObject *parent)
     connect(&m_simTimer, &QTimer::timeout, this, &GreenhouseController::onSimulationTick);
     m_simTimer.start(2000);
 
-    m_alarmSound.setSource(QUrl(QStringLiteral("qrc:/alarm.wav")));
+    m_alarmSound.setSource(QUrl(QStringLiteral("qrc:/alarma.wav")));
     m_alarmSound.setVolume(m_alarmVolume / 100.0);
 }
 
@@ -341,7 +341,30 @@ QString GreenhouseController::trText(const QString &key) const
                    {"colCrop", "Cultivo"},
                    {"colArea", "Superficie"},
                    {"colEstimate", "Estimación"},
-                   {"colState", "Estado"},
+                   {"colState", "Estado"},{"nameLabel", "Nombre"},
+                 {"namePlaceholder", "Ej. Marta"},
+                 {"roleLabel", "Rol"},
+                 {"registerBtn", "Registrar"},
+                 {"saveBtn", "Guardar"},
+                 {"newProfileTitle", "Nuevo Perfil de Cultivo"},
+                 {"editProfileTitle", "Editar Perfil de Cultivo"},
+                 {"profileNamePh", "Nombre (ej. Tomate Pera)"},
+                 {"frostLabel", "Helada (°C)"},
+                 {"tMinLabel", "Tª Mín (°C)"},
+                 {"tOptMinLabel", "Ópt. Mín (°C)"},
+                 {"tOptMaxLabel", "Ópt. Máx (°C)"},
+                 {"tMaxLabel", "Tª Máx (°C)"},
+                 {"radLabel", "Rad. (W/m²)"},
+                 {"soilMinLabel", "Suelo Mín (%)"},
+                 {"soilMaxLabel", "Suelo Máx (%)"},
+                 {"agroNotePh", "Nota agronómica"},
+                 {"newHarvestTitle", "Registrar Nueva Cosecha"},
+                 {"cropPh", "Cultivo (ej. Tomate Cherry)"},
+                 {"areaLabel", "Superficie (m²)"},
+                 {"estKgLabel", "Estimación (kg)"},
+                 {"logoutConfirmTitle", "Cerrar Sesión"},
+                 {"logoutConfirmMsg", "¿Seguro que deseas cerrar la sesión actual?"},
+                 {"confirmLogoutBtn", "Sí, cerrar sesión"},
 
                    // --- IncidentsView.qml ---
                    {"incidentsTitle", "Registro de Incidencias"},
@@ -375,6 +398,37 @@ QString GreenhouseController::trText(const QString &key) const
                    {"highContrastSub", "Refuerza bordes y contraste bajo luz solar directa"},
                    {"popupNotifications", "Notificaciones emergentes"},
                    {"popupNotificationsSub", "Muestra avisos en pantalla ante acciones o cambios"},
+
+                 // --- Roles ---
+                 {"Agricultor", "Agricultor"},
+                 {"Técnica", "Técnica"},
+                 {"Administrador", "Administrador"},
+
+                 // --- Estados de cosechas ---
+                 {"En Producción", "En Producción"},
+                 {"Floración / Cuajado", "Floración / Cuajado"},
+                 {"Registrada", "Registrada"},
+
+                 // --- Gravedad de incidencias ---
+                 {"Crítica", "Crítica"},
+                 {"Alta", "Alta"},
+                 {"Media", "Media"},
+                 {"Baja", "Baja"},
+                 {"Alerta", "Alerta"},
+
+                 // --- Estados de incidencias ---
+                 {"Activa", "Activa"},
+                 {"En Atención", "En Atención"},
+                 {"Resuelta", "Resuelta"},
+
+                 // --- Sectores y General ---
+                 {"General Finca", "General Finca"},
+                 {"General", "General"},
+                 {"Sector A", "Sector A"},
+                 {"Sector B", "Sector B"},
+                 {"Sector C", "Sector C"},
+                 {"Riego Principal", "Riego Principal"},
+                 {"Acometida Principal", "Acometida Principal"},
 
                    // --- SupervisionView.qml ---
                    {"openV1V2", "Abiertas (V1 y V2)"},
@@ -520,6 +574,30 @@ QString GreenhouseController::trText(const QString &key) const
                    {"colArea", "Area"},
                    {"colEstimate", "Estimate"},
                    {"colState", "Status"},
+                 {"nameLabel", "Name"},
+                 {"namePlaceholder", "e.g. Marta"},
+                 {"roleLabel", "Role"},
+                 {"registerBtn", "Register"},
+                 {"saveBtn", "Save"},
+                 {"newProfileTitle", "New Crop Profile"},
+                 {"editProfileTitle", "Edit Crop Profile"},
+                 {"profileNamePh", "Name (e.g. Pear Tomato)"},
+                 {"frostLabel", "Frost (°C)"},
+                 {"tMinLabel", "Min Temp (°C)"},
+                 {"tOptMinLabel", "Opt. Min (°C)"},
+                 {"tOptMaxLabel", "Opt. Max (°C)"},
+                 {"tMaxLabel", "Max Temp (°C)"},
+                 {"radLabel", "Rad. (W/m²)"},
+                 {"soilMinLabel", "Min Soil (%)"},
+                 {"soilMaxLabel", "Max Soil (%)"},
+                 {"agroNotePh", "Agronomic note"},
+                 {"newHarvestTitle", "Register New Harvest"},
+                 {"cropPh", "Crop (e.g. Cherry Tomato)"},
+                 {"areaLabel", "Area (m²)"},
+                 {"estKgLabel", "Estimate (kg)"},
+                 {"logoutConfirmTitle", "Log Out"},
+                 {"logoutConfirmMsg", "Are you sure you want to log out of the current session?"},
+                 {"confirmLogoutBtn", "Yes, log out"},
 
                    // --- IncidentsView.qml ---
                    {"incidentsTitle", "Incident Log"},
@@ -553,6 +631,37 @@ QString GreenhouseController::trText(const QString &key) const
                    {"highContrastSub", "Enhances borders and contrast under direct sunlight"},
                    {"popupNotifications", "Pop-up notifications"},
                    {"popupNotificationsSub", "Shows on-screen notices for actions or changes"},
+
+                 // --- Roles ---
+                 {"Agricultor", "Farmer"},
+                 {"Técnica", "Technician"},
+                 {"Administrador", "Administrator"},
+
+                 // --- Harvest states ---
+                 {"En Producción", "In Production"},
+                 {"Floración / Cuajado", "Flowering / Fruit Set"},
+                 {"Registrada", "Registered"},
+
+                 // --- Incident severity ---
+                 {"Crítica", "Critical"},
+                 {"Alta", "High"},
+                 {"Media", "Medium"},
+                 {"Baja", "Low"},
+                 {"Alerta", "Alert"},
+
+                 // --- Incident status ---
+                 {"Activa", "Active"},
+                 {"En Atención", "Attended"},
+                 {"Resuelta", "Resolved"},
+
+                 // --- Sectors & General ---
+                 {"General Finca", "Whole Farm"},
+                 {"General", "General"},
+                 {"Sector A", "Sector A"},
+                 {"Sector B", "Sector B"},
+                 {"Sector C", "Sector C"},
+                 {"Riego Principal", "Main Irrigation"},
+                 {"Acometida Principal", "Main Water Supply"},
 
                    // --- SupervisionView.qml ---
                    {"openV1V2", "Open (V1 & V2)"},

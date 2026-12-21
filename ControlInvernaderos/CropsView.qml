@@ -148,7 +148,7 @@ Item {
                         property var h: gcs.harvests[index]
                         Layout.fillWidth: true
                         Layout.leftMargin: 8; Layout.rightMargin: 8
-                        Text { text: h.gh + " · " + h.sector; font.pixelSize: 11; font.bold: true; color: "#0F172A"; Layout.preferredWidth: 210 }
+                        Text { text: rootWindow.tr(h.gh) + " · " + rootWindow.tr(h.sector); font.pixelSize: 11; font.bold: true; color: "#0F172A"; Layout.preferredWidth: 210 }
                         Text { text: h.crop; font.pixelSize: 11; color: "#334155"; Layout.fillWidth: true }
                         Text { text: h.area + " m²"; font.pixelSize: 11; color: "#334155"; Layout.preferredWidth: 100 }
                         Text { text: h.estKg + " kg"; font.pixelSize: 11; font.bold: true; color: "#0F172A"; Layout.preferredWidth: 100 }
@@ -156,7 +156,7 @@ Item {
                             Layout.preferredWidth: 130; Layout.preferredHeight: 22
                             Rectangle {
                                 height: 20; width: hvStTxt.implicitWidth + 12; radius: 5; color: "#ECFDF5"
-                                Text { id: hvStTxt; anchors.centerIn: parent; text: h.state; font.pixelSize: 10; font.bold: true; color: "#065F46" }
+                                Text { id: hvStTxt; anchors.centerIn: parent; text: rootWindow.tr(h.state); font.pixelSize: 10; font.bold: true; color: "#065F46" }
                             }
                         }
                     }

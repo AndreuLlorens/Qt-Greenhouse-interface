@@ -113,7 +113,7 @@ Item {
                             Column {
                                 Layout.fillWidth: true; Layout.preferredWidth: 320
                                 Text {
-                                    text: inc.ghName + " (" + inc.sectorName + ") — " + inc.reason
+                                    text: rootWindow.tr(inc.ghName) + " (" + rootWindow.tr(inc.sectorName) + ") — " + inc.reason
                                     color: "#0F172A"; font.pixelSize: 11; font.bold: true
                                     wrapMode: Text.WordWrap; width: parent.width
                                 }
@@ -129,7 +129,7 @@ Item {
                                 Rectangle {
                                     height: 20; width: sevTxt.implicitWidth + 14; radius: 10
                                     color: isCrit ? "#DC2626" : (isWarn ? "#FBBF24" : "#F1F5F9")
-                                    Text { id: sevTxt; anchors.centerIn: parent; text: inc.severity; color: isCrit ? "#FFFFFF" : "#0F172A"; font.pixelSize: 10; font.bold: true }
+                                    Text { id: sevTxt; anchors.centerIn: parent; text: rootWindow.tr(inc.severity); color: isCrit ? "#FFFFFF" : "#0F172A"; font.pixelSize: 10; font.bold: true }
                                 }
                             }
 

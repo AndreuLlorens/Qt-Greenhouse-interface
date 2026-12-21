@@ -681,11 +681,11 @@ Item {
                     ColumnLayout {
                         Layout.fillWidth: true
                         spacing: 4
-                        Text { text: "Nombre"; color: "#334155"; font.pixelSize: 11; font.bold: true }
+                        Text { text: rootWindow.tr("nameLabel"); color: "#334155"; font.pixelSize: 11; font.bold: true }
                         TextField {
                             id: newUserNameField
                             Layout.fillWidth: true
-                            placeholderText: "Ej. Marta"
+                            placeholderText: rootWindow.tr("namePlaceholder")
                             font.pixelSize: 12
                             placeholderTextColor: "#64748B"
                             color: "#0F172A"
@@ -705,12 +705,12 @@ Item {
                     ColumnLayout {
                         Layout.fillWidth: true
                         spacing: 4
-                        Text { text: "Rol"; color: "#334155"; font.pixelSize: 11; font.bold: true }
+                        Text { text: rootWindow.tr("roleLabel"); color: "#334155"; font.pixelSize: 11; font.bold: true }
                         RowLayout {
                             Layout.fillWidth: true
                             spacing: 6
                             Repeater {
-                                model: ["Agricultor", "Técnica", "Administrador"]
+                                model: rootWindow.tr("modelData")
                                 delegate: Rectangle {
                                     Layout.fillWidth: true
                                     Layout.preferredHeight: 32
@@ -755,7 +755,7 @@ Item {
                         Rectangle {
                             height: 34; width: saveRegTxt.implicitWidth + 26; radius: 9
                             color: newUserNameField.text.trim().length > 0 ? "#047857" : "#94A3B8"
-                            Text { id: saveRegTxt; anchors.centerIn: parent; text: "Registrar"; color: "#FFFFFF"; font.pixelSize: 11; font.bold: true }
+                            Text { id: saveRegTxt; anchors.centerIn: parent; text: rootWindow.tr("registerBtn"); color: "#FFFFFF"; font.pixelSize: 11; font.bold: true }
                             MouseArea {
                                 anchors.fill: parent
                                 enabled: newUserNameField.text.trim().length > 0
@@ -937,7 +937,7 @@ Item {
                             spacing: 8
 
                             Text {
-                                text: mainWindow.editingProfile ? "Editar Perfil de Cultivo" : "Nuevo Perfil de Cultivo"
+                                text: mainWindow.editingProfile ? rootWindow.tr("editProfileTitle") : rootWindow.tr("newProfileTitle")
                                 color: "#0F172A"; font.pixelSize: 15; font.bold: true
                             }
 
@@ -946,7 +946,7 @@ Item {
                             TextField {
                                 id: pfNameField
                                 Layout.fillWidth: true; Layout.preferredHeight: 34
-                                placeholderText: "Nombre (ej. Tomate Pera)"
+                                placeholderText: rootWindow.tr("profileNamePh")
                                 placeholderTextColor: "#64748B"; color: "#0F172A"
                                 font.pixelSize: 12; font.bold: true; selectByMouse: true
                                 background: Rectangle { radius: 8; color: "#F8FAFC"; border.color: "#CBD5E1" }
@@ -956,7 +956,7 @@ Item {
                                 Layout.fillWidth: true; spacing: 6
                                 ColumnLayout {
                                     Layout.fillWidth: true; spacing: 2
-                                    Text { text: "Helada (°C)"; color: "#475569"; font.pixelSize: 9; font.bold: true }
+                                    Text { text: rootWindow.tr("frostLabel"); color: "#475569"; font.pixelSize: 9; font.bold: true }
                                     TextField {
                                         id: pfFrostField; Layout.fillWidth: true; Layout.preferredHeight: 32
                                         color: "#0F172A"; font.pixelSize: 11; selectByMouse: true
@@ -965,7 +965,7 @@ Item {
                                 }
                                 ColumnLayout {
                                     Layout.fillWidth: true; spacing: 2
-                                    Text { text: "Tª Mín (°C)"; color: "#475569"; font.pixelSize: 9; font.bold: true }
+                                    Text { text: rootWindow.tr("tMinLabel"); color: "#475569"; font.pixelSize: 9; font.bold: true }
                                     TextField {
                                         id: pfTminField; Layout.fillWidth: true; Layout.preferredHeight: 32
                                         color: "#0F172A"; font.pixelSize: 11; selectByMouse: true
@@ -974,7 +974,7 @@ Item {
                                 }
                                 ColumnLayout {
                                     Layout.fillWidth: true; spacing: 2
-                                    Text { text: "Ópt. Mín (°C)"; color: "#475569"; font.pixelSize: 9; font.bold: true }
+                                    Text { text: rootWindow.tr("tOptMinLabel"); color: "#475569"; font.pixelSize: 9; font.bold: true }
                                     TextField {
                                         id: pfToptMinField; Layout.fillWidth: true; Layout.preferredHeight: 32
                                         color: "#0F172A"; font.pixelSize: 11; selectByMouse: true
@@ -987,7 +987,7 @@ Item {
                                 Layout.fillWidth: true; spacing: 6
                                 ColumnLayout {
                                     Layout.fillWidth: true; spacing: 2
-                                    Text { text: "Ópt. Máx (°C)"; color: "#475569"; font.pixelSize: 9; font.bold: true }
+                                    Text { text: rootWindow.tr("tOptMaxLabel"); color: "#475569"; font.pixelSize: 9; font.bold: true }
                                     TextField {
                                         id: pfToptMaxField; Layout.fillWidth: true; Layout.preferredHeight: 32
                                         color: "#0F172A"; font.pixelSize: 11; selectByMouse: true
@@ -996,7 +996,7 @@ Item {
                                 }
                                 ColumnLayout {
                                     Layout.fillWidth: true; spacing: 2
-                                    Text { text: "Tª Máx (°C)"; color: "#475569"; font.pixelSize: 9; font.bold: true }
+                                    Text { text: rootWindow.tr("tMaxLabel"); color: "#475569"; font.pixelSize: 9; font.bold: true }
                                     TextField {
                                         id: pfTmaxField; Layout.fillWidth: true; Layout.preferredHeight: 32
                                         color: "#0F172A"; font.pixelSize: 11; selectByMouse: true
@@ -1005,7 +1005,7 @@ Item {
                                 }
                                 ColumnLayout {
                                     Layout.fillWidth: true; spacing: 2
-                                    Text { text: "Rad. (W/m²)"; color: "#475569"; font.pixelSize: 9; font.bold: true }
+                                    Text { text: rootWindow.tr("radLabel"); color: "#475569"; font.pixelSize: 9; font.bold: true }
                                     TextField {
                                         id: pfRadField; Layout.fillWidth: true; Layout.preferredHeight: 32
                                         color: "#0F172A"; font.pixelSize: 11; selectByMouse: true
@@ -1018,7 +1018,7 @@ Item {
                                 Layout.fillWidth: true; spacing: 6
                                 ColumnLayout {
                                     Layout.fillWidth: true; spacing: 2
-                                    Text { text: "Suelo Mín (%)"; color: "#475569"; font.pixelSize: 9; font.bold: true }
+                                    Text { text: rootWindow.tr("soilMinLabel"); color: "#475569"; font.pixelSize: 9; font.bold: true }
                                     TextField {
                                         id: pfSminField; Layout.fillWidth: true; Layout.preferredHeight: 32
                                         color: "#0F172A"; font.pixelSize: 11; selectByMouse: true
@@ -1027,7 +1027,7 @@ Item {
                                 }
                                 ColumnLayout {
                                     Layout.fillWidth: true; spacing: 2
-                                    Text { text: "Suelo Máx (%)"; color: "#475569"; font.pixelSize: 9; font.bold: true }
+                                    Text { text: rootWindow.tr("soilMaxLabel") ; color: "#475569"; font.pixelSize: 9; font.bold: true }
                                     TextField {
                                         id: pfSmaxField; Layout.fillWidth: true; Layout.preferredHeight: 32
                                         color: "#0F172A"; font.pixelSize: 11; selectByMouse: true
@@ -1039,7 +1039,7 @@ Item {
                             TextField {
                                 id: pfAgroField
                                 Layout.fillWidth: true; Layout.preferredHeight: 34
-                                placeholderText: "Nota agronómica"
+                                placeholderText: rootWindow.tr("agroNotePh")
                                 placeholderTextColor: "#64748B"; color: "#0F172A"
                                 font.pixelSize: 11; selectByMouse: true
                                 background: Rectangle { radius: 8; color: "#F8FAFC"; border.color: "#CBD5E1" }
@@ -1058,7 +1058,7 @@ Item {
                                 }
                                 Rectangle {
                                     height: 34; width: savePfTxt.implicitWidth + 28; radius: 9; color: "#047857"
-                                    Text { id: savePfTxt; anchors.centerIn: parent; text: "Guardar"; color: "#FFFFFF"; font.pixelSize: 11; font.bold: true }
+                                    Text { id: savePfTxt; anchors.centerIn: parent; text: rootWindow.tr("saveBtn"); color: "#FFFFFF"; font.pixelSize: 11; font.bold: true }
                                     MouseArea {
                                         anchors.fill: parent; cursorShape: Qt.PointingHandCursor
                                         onClicked: {
@@ -1118,7 +1118,7 @@ Item {
                             spacing: 10
 
                             Text {
-                                text: "Registrar Nueva Cosecha"
+                                text: rootWindow.tr("newHarvestTitle")
                                 color: "#0F172A"; font.pixelSize: 15; font.bold: true
                             }
 
@@ -1159,7 +1159,7 @@ Item {
                             TextField {
                                 id: hvCropField
                                 Layout.fillWidth: true; Layout.preferredHeight: 34
-                                placeholderText: "Cultivo (ej. Tomate Cherry)"
+                                placeholderText: rootWindow.tr("cropPh")
                                 placeholderTextColor: "#64748B"; color: "#0F172A"
                                 font.pixelSize: 12; font.bold: true; selectByMouse: true
                                 background: Rectangle { radius: 8; color: "#F8FAFC"; border.color: "#CBD5E1" }
@@ -1169,7 +1169,7 @@ Item {
                                 Layout.fillWidth: true; spacing: 6
                                 ColumnLayout {
                                     Layout.fillWidth: true; spacing: 2
-                                    Text { text: "Superficie (m²)"; color: "#475569"; font.pixelSize: 9; font.bold: true }
+                                    Text { text: rootWindow.tr("areaLabel"); color: "#475569"; font.pixelSize: 9; font.bold: true }
                                     TextField {
                                         id: hvAreaField; Layout.fillWidth: true; Layout.preferredHeight: 32
                                         text: "500"; color: "#0F172A"; font.pixelSize: 11; selectByMouse: true
@@ -1178,7 +1178,7 @@ Item {
                                 }
                                 ColumnLayout {
                                     Layout.fillWidth: true; spacing: 2
-                                    Text { text: "Estimación (kg)"; color: "#475569"; font.pixelSize: 9; font.bold: true }
+                                    Text { text: rootWindow.tr("estKgLabel"); color: "#475569"; font.pixelSize: 9; font.bold: true }
                                     TextField {
                                         id: hvEstField; Layout.fillWidth: true; Layout.preferredHeight: 32
                                         text: "4000"; color: "#0F172A"; font.pixelSize: 11; selectByMouse: true
@@ -1198,7 +1198,7 @@ Item {
                                 Rectangle {
                                     height: 34; width: saveHvTxt.implicitWidth + 28; radius: 9
                                     color: hvCropField.text.trim().length > 0 ? "#047857" : "#94A3B8"
-                                    Text { id: saveHvTxt; anchors.centerIn: parent; text: "Registrar"; color: "#FFFFFF"; font.pixelSize: 11; font.bold: true }
+                                    Text { id: saveHvTxt; anchors.centerIn: parent; text: rootWindow.tr("registerBtn"); color: "#FFFFFF"; font.pixelSize: 11; font.bold: true }
                                     MouseArea {
                                         anchors.fill: parent
                                         enabled: hvCropField.text.trim().length > 0
@@ -1221,4 +1221,98 @@ Item {
                         }
                     }
                 }
+
+                // =========================================================================
+                    // 7. MODAL CONFIRMACIÓN DE CIERRE DE SESIÓN
+                    // =========================================================================
+                    Rectangle {
+                        id: logoutConfirmBackdrop
+                        visible: mainWindow.logoutConfirmModalOpen
+                        anchors.fill: parent
+                        color: "#B30F172A"
+                        z: 160
+
+                        MouseArea {
+                            anchors.fill: parent
+                            onClicked: mainWindow.logoutConfirmModalOpen = false
+                        }
+
+                        Rectangle {
+                            anchors.centerIn: parent
+                            width: Math.min(parent.width - 32, 360)
+                            height: loCol.implicitHeight + 32
+                            radius: 16
+                            color: "#FFFFFF"
+                            border.width: gcs.highContrast ? 2 : 1
+                            border.color: gcs.highContrast ? "#0F172A" : "#CBD5E1"
+
+                            MouseArea { anchors.fill: parent }
+
+                            ColumnLayout {
+                                id: loCol
+                                anchors.left: parent.left; anchors.right: parent.right; anchors.top: parent.top
+                                anchors.margins: 16
+                                spacing: 12
+
+                                Text {
+                                    text: rootWindow.tr("logoutConfirmTitle")
+                                    color: "#0F172A"
+                                    font.pixelSize: 15
+                                    font.bold: true
+                                }
+
+                                Rectangle { Layout.fillWidth: true; height: 1; color: "#E2E8F0" }
+
+                                Text {
+                                    text: rootWindow.tr("logoutConfirmMsg")
+                                    color: "#334155"
+                                    font.pixelSize: 12
+                                    wrapMode: Text.WordWrap
+                                    Layout.fillWidth: true
+                                }
+
+                                RowLayout {
+                                    Layout.fillWidth: true
+                                    spacing: 8
+                                    Layout.topMargin: 4
+                                    Item { Layout.fillWidth: true }
+
+                                    Rectangle {
+                                        height: 34; width: cancelLoTxt.implicitWidth + 24; radius: 9
+                                        color: "#F1F5F9"
+                                        Text {
+                                            id: cancelLoTxt
+                                            anchors.centerIn: parent
+                                            text: rootWindow.tr("cancel")
+                                            color: "#334155"; font.pixelSize: 11; font.bold: true
+                                        }
+                                        MouseArea {
+                                            anchors.fill: parent
+                                            cursorShape: Qt.PointingHandCursor
+                                            onClicked: mainWindow.logoutConfirmModalOpen = false
+                                        }
+                                    }
+
+                                    Rectangle {
+                                        height: 34; width: confirmLoTxt.implicitWidth + 24; radius: 9
+                                        color: "#DC2626"
+                                        Text {
+                                            id: confirmLoTxt
+                                            anchors.centerIn: parent
+                                            text: rootWindow.tr("confirmLogoutBtn")
+                                            color: "#FFFFFF"; font.pixelSize: 11; font.bold: true
+                                        }
+                                        MouseArea {
+                                            anchors.fill: parent
+                                            cursorShape: Qt.PointingHandCursor
+                                            onClicked: {
+                                                mainWindow.logoutConfirmModalOpen = false
+                                                mainWindow.loginModalOpen = true
+                                            }
+                                        }
+                                    }
+                                }
+                            }
+                        }
+                    }
 }

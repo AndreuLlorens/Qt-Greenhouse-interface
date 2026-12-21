@@ -8,6 +8,6 @@
         <file>HistoryView.qml</file>
         <file>CropsView.qml</file>
         <file>ModalsOverlay.qml</file>
-        <file>alarm.wav</file>
+        <file>alarma.wav</file>
     </qresource>
 </RCC>

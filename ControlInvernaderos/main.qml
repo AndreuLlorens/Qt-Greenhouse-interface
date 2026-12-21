@@ -23,6 +23,7 @@ ApplicationWindow {
     property bool profileModalOpen: false
     property bool harvestModalOpen: false
     property var editingProfile: null
+    property bool logoutConfirmModalOpen: false
 
     // Función reactiva para cambio de idioma instantáneo
     function tr(key) {
@@ -381,7 +382,7 @@ ApplicationWindow {
                                         font.bold: true
                                     }
                                     Text {
-                                        text: gcs.currentUser.role || "Agricultor"
+                                        text: rootWindow.tr(gcs.currentUser.role || "Agricultor")
                                         color: "#34D399"
                                         font.pixelSize: 9
                                     }
@@ -499,7 +500,7 @@ ApplicationWindow {
                                 Text {
                                     id: roleLbl
                                     anchors.centerIn: parent
-                                    text: modelData.role
+                                    text: rootWindow.tr(modelData.role)
                                     color: "#334155"
                                     font.pixelSize: 9
                                     font.bold: true
@@ -564,7 +565,7 @@ ApplicationWindow {
                                         cursorShape: Qt.PointingHandCursor
                                         onClicked: {
                                             rootWindow.userMenuOpen = false
-                                            rootWindow.loginModalOpen = true
+                                            rootWindow.logoutConfirmModalOpen = true
                                         }
                                     }
                                 }
