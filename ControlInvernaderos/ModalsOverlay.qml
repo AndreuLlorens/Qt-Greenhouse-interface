@@ -710,7 +710,7 @@ Item {
                             Layout.fillWidth: true
                             spacing: 6
                             Repeater {
-                                model: rootWindow.tr("modelData")
+                                model: ["Agricultor", "Técnica", "Administrador"]
                                 delegate: Rectangle {
                                     Layout.fillWidth: true
                                     Layout.preferredHeight: 32
