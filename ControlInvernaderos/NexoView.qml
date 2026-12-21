@@ -30,8 +30,8 @@ Item {
 
             // Botón Simulación Viva / Pausada
             Rectangle {
-                height: 30
-                width: liveSimRow.width + 18
+                Layout.preferredHeight: 30
+                Layout.preferredWidth: liveSimRow.width + 18
                 radius: 10
                 color: gcs.liveSimRunning ? "#ECFDF5" : "#F1F5F9"
                 border.width: 1
@@ -63,8 +63,8 @@ Item {
             // Botón Simulador de Fallos
             Rectangle {
                 id: simFaultBtn
-                height: 30
-                width: simBtnRow.width + 20
+                Layout.preferredHeight: 30
+                Layout.preferredWidth: simBtnRow.width + 20
                 radius: 10
                 color: "#FBBF24"
 
@@ -85,8 +85,8 @@ Item {
 
             // Tarjeta Exterior Finca
             Rectangle {
-                height: 30
-                width: extInfoText.width + 20
+                Layout.preferredHeight: 30
+                Layout.preferredWidth: extInfoText.width + 20
                 radius: 10
                 color: "#FFFFFF"
                 border.width: gcs.highContrast ? 2 : 1
@@ -157,7 +157,7 @@ Item {
                                 Column {
                                     Layout.fillWidth: true
                                     Text {
-                                        text: gh.name
+                                        text: rootWindow.tr(gh.name)
                                         color: "#0F172A"
                                         font.pixelSize: 13
                                         font.bold: true
@@ -172,8 +172,8 @@ Item {
                                 }
 
                                 Rectangle {
-                                    height: 20
-                                    width: stBadgeTxt.implicitWidth + 14
+                                    Layout.preferredHeight: 20
+                                    Layout.preferredWidth: stBadgeTxt.implicitWidth + 14
                                     radius: 10
                                     color: ghCard.hasCriticalFault ? "#DC2626" : (ghCard.hasModerateAlert ? "#FBBF24" : "#047857")
                                     Text {

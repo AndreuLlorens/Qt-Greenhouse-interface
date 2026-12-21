@@ -382,7 +382,7 @@ Item {
                                 anchors.fill: parent; anchors.leftMargin: 10; anchors.rightMargin: 10
                                 Column {
                                     Layout.fillWidth: true
-                                    Text { text: gh.name; color: "#0F172A"; font.pixelSize: 13; font.bold: true }
+                                    Text { text: rootWindow.tr(gh.name); color: "#0F172A"; font.pixelSize: 13; font.bold: true }
                                     Text { text: gh.cropSummary; color: "#475569"; font.pixelSize: 9; elide: Text.ElideRight; width: parent.width }
                                 }
                                 Rectangle {

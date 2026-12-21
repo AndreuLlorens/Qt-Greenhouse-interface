@@ -112,7 +112,7 @@ Item {
                         Text {
                             id: tabTxt
                             anchors.centerIn: parent
-                            text: item.name
+                            text: rootWindow.tr(item.name)
                             color: sel ? "#FFFFFF" : "#334155"
                             font.pixelSize: 11
                             font.bold: true
@@ -184,7 +184,7 @@ Item {
                         Layout.fillWidth: true
                         spacing: 2
                         Text {
-                            text: supRoot.gh.name
+                            text: rootWindow.tr(supRoot.gh.name)
                             color: "#0F172A"
                             font.pixelSize: 18
                             font.bold: true

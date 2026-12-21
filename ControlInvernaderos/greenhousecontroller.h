@@ -6,6 +6,7 @@
 #include <QVariantList>
 #include <QVariantMap>
 #include <QTimer>
+#include <QSoundEffect>
 
 class GreenhouseController : public QObject
 {
@@ -178,6 +179,8 @@ private:
 
     QTimer m_clockTimer;
     QTimer m_simTimer;
+
+    QSoundEffect m_alarmSound;
 };
 
 #endif // GREENHOUSECONTROLLER_H

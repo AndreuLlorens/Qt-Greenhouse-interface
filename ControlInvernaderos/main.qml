@@ -5,8 +5,8 @@ import QtQuick.Window 2.15
 
 ApplicationWindow {
     id: rootWindow
-    width: gcs.panelMode ? 1060 : 1360
-    height: gcs.panelMode ? 640 : 820
+    width: 1360
+    height: 820
     minimumWidth: 960
     minimumHeight: 580
     visible: true
@@ -547,29 +547,53 @@ ApplicationWindow {
                 }
 
                 Rectangle {
-                    width: parent.width; height: 28; radius: 7
-                    color: logoutMouse.containsMouse ? "#F1F5F9" : "transparent"
-                    Text {
-                        anchors.verticalCenter: parent.verticalCenter
-                        anchors.left: parent.left; anchors.leftMargin: 8
-                        text: rootWindow.tr("logout")
-                        color: "#334155"
-                        font.pixelSize: 11
-                        font.bold: true
-                    }
-                    MouseArea {
-                        id: logoutMouse
-                        anchors.fill: parent
-                        hoverEnabled: true
-                        cursorShape: Qt.PointingHandCursor
-                        onClicked: {
-                            rootWindow.userMenuOpen = false
-                            rootWindow.loginModalOpen = true
-                        }
-                    }
-                }
-            }
-        }
+                                    width: parent.width; height: 28; radius: 7
+                                    color: logoutMouse.containsMouse ? "#F1F5F9" : "transparent"
+                                    Text {
+                                        anchors.verticalCenter: parent.verticalCenter
+                                        anchors.left: parent.left; anchors.leftMargin: 8
+                                        text: rootWindow.tr("logout")
+                                        color: "#334155"
+                                        font.pixelSize: 11
+                                        font.bold: true
+                                    }
+                                    MouseArea {
+                                        id: logoutMouse
+                                        anchors.fill: parent
+                                        hoverEnabled: true
+                                        cursorShape: Qt.PointingHandCursor
+                                        onClicked: {
+                                            rootWindow.userMenuOpen = false
+                                            rootWindow.loginModalOpen = true
+                                        }
+                                    }
+                                }
+
+                                // <-- PEGA AQUÍ EL BOTÓN DE SALIR -->
+                                Rectangle {
+                                    visible: gcs.panelMode
+                                    width: parent.width; height: 28; radius: 7
+                                    color: exitMouse.containsMouse ? "#FEE2E2" : "transparent"
+                                    Text {
+                                        anchors.verticalCenter: parent.verticalCenter
+                                        anchors.left: parent.left; anchors.leftMargin: 8
+                                        text: gcs.lang === "en" ? "Exit application" : "Salir de la aplicación"
+                                        color: "#B91C1C"
+                                        font.pixelSize: 11
+                                        font.bold: true
+                                    }
+                                    MouseArea {
+                                        id: exitMouse
+                                        anchors.fill: parent
+                                        hoverEnabled: true
+                                        cursorShape: Qt.PointingHandCursor
+                                        onClicked: Qt.quit()
+                                    }
+                                }
+                            } // <--- Esta llave cierra userDropCol
+                        } // <--- Esta llave cierra el menú desplegable
+
+                        // Notificaciones Toast inferiores derechas
 
         // Notificaciones Toast inferiores derechas
         Column {

@@ -617,4 +617,608 @@ Item {
             }
         }
     }
+
+    // =========================================================================
+        // 3. MODAL REGISTRAR NUEVO USUARIO
+        // =========================================================================
+        Rectangle {
+            id: registerBackdrop
+            visible: mainWindow.registerUserModalOpen
+            anchors.fill: parent
+            color: "#B30F172A"
+            z: 130
+
+            property string selectedRole: "Agricultor"
+
+            MouseArea {
+                anchors.fill: parent
+                onClicked: mainWindow.registerUserModalOpen = false
+            }
+
+            Rectangle {
+                anchors.centerIn: parent
+                width: Math.min(parent.width - 32, 380)
+                height: regCol.implicitHeight + 32
+                radius: 16
+                color: "#FFFFFF"
+                border.width: gcs.highContrast ? 2 : 1
+                border.color: gcs.highContrast ? "#0F172A" : "#CBD5E1"
+                clip: true
+
+                MouseArea { anchors.fill: parent }
+
+                ColumnLayout {
+                    id: regCol
+                    anchors.left: parent.left
+                    anchors.right: parent.right
+                    anchors.top: parent.top
+                    anchors.margins: 16
+                    spacing: 12
+
+                    RowLayout {
+                        Layout.fillWidth: true
+                        Text {
+                            text: rootWindow.tr("registerNewUser").replace("+ ", "")
+                            color: "#0F172A"
+                            font.pixelSize: 15
+                            font.bold: true
+                            Layout.fillWidth: true
+                        }
+                        Rectangle {
+                            width: 28; height: 28; radius: 7
+                            color: "#F1F5F9"
+                            Text { anchors.centerIn: parent; text: "✕"; color: "#334155"; font.pixelSize: 12; font.bold: true }
+                            MouseArea {
+                                anchors.fill: parent
+                                cursorShape: Qt.PointingHandCursor
+                                onClicked: mainWindow.registerUserModalOpen = false
+                            }
+                        }
+                    }
+
+                    Rectangle { Layout.fillWidth: true; height: 1; color: "#E2E8F0" }
+
+                    ColumnLayout {
+                        Layout.fillWidth: true
+                        spacing: 4
+                        Text { text: "Nombre"; color: "#334155"; font.pixelSize: 11; font.bold: true }
+                        TextField {
+                            id: newUserNameField
+                            Layout.fillWidth: true
+                            placeholderText: "Ej. Marta"
+                            font.pixelSize: 12
+                            placeholderTextColor: "#64748B"
+                            color: "#0F172A"
+                            selectionColor: "#A7F3D0"
+                            selectedTextColor: "#064E3B"
+                            font.bold: true
+                            selectByMouse: true
+                            background: Rectangle {
+                                radius: 8
+                                color: "#F8FAFC"
+                                border.width: newUserNameField.activeFocus ? 2 : 1
+                                border.color: newUserNameField.activeFocus ? "#047857" : "#CBD5E1"
+                            }
+                        }
+                    }
+
+                    ColumnLayout {
+                        Layout.fillWidth: true
+                        spacing: 4
+                        Text { text: "Rol"; color: "#334155"; font.pixelSize: 11; font.bold: true }
+                        RowLayout {
+                            Layout.fillWidth: true
+                            spacing: 6
+                            Repeater {
+                                model: ["Agricultor", "Técnica", "Administrador"]
+                                delegate: Rectangle {
+                                    Layout.fillWidth: true
+                                    Layout.preferredHeight: 32
+                                    radius: 8
+                                    property bool active: registerBackdrop.selectedRole === modelData
+                                    color: active ? "#ECFDF5" : "#F8FAFC"
+                                    border.width: active ? 2 : 1
+                                    border.color: active ? "#047857" : "#CBD5E1"
+                                    Text {
+                                        anchors.centerIn: parent
+                                        text: modelData
+                                        color: active ? "#064E3B" : "#475569"
+                                        font.pixelSize: 10
+                                        font.bold: true
+                                    }
+                                    MouseArea {
+                                        anchors.fill: parent
+                                        cursorShape: Qt.PointingHandCursor
+                                        onClicked: registerBackdrop.selectedRole = modelData
+                                    }
+                                }
+                            }
+                        }
+                    }
+
+                    RowLayout {
+                        Layout.fillWidth: true
+                        spacing: 8
+                        Item { Layout.fillWidth: true }
+
+                        Rectangle {
+                            height: 34; width: cancelRegTxt.implicitWidth + 24; radius: 9
+                            color: "#F1F5F9"
+                            Text { id: cancelRegTxt; anchors.centerIn: parent; text: rootWindow.tr("cancel"); color: "#334155"; font.pixelSize: 11; font.bold: true }
+                            MouseArea {
+                                anchors.fill: parent
+                                cursorShape: Qt.PointingHandCursor
+                                onClicked: mainWindow.registerUserModalOpen = false
+                            }
+                        }
+
+                        Rectangle {
+                            height: 34; width: saveRegTxt.implicitWidth + 26; radius: 9
+                            color: newUserNameField.text.trim().length > 0 ? "#047857" : "#94A3B8"
+                            Text { id: saveRegTxt; anchors.centerIn: parent; text: "Registrar"; color: "#FFFFFF"; font.pixelSize: 11; font.bold: true }
+                            MouseArea {
+                                anchors.fill: parent
+                                enabled: newUserNameField.text.trim().length > 0
+                                cursorShape: Qt.PointingHandCursor
+                                onClicked: {
+                                    gcs.registerUser(newUserNameField.text, registerBackdrop.selectedRole)
+                                    newUserNameField.text = ""
+                                    mainWindow.registerUserModalOpen = false
+                                }
+                            }
+                        }
+                    }
+                }
+            }
+        }
+
+        // =========================================================================
+            // 4. MODAL INICIO DE SESIÓN (SELECCIÓN DE USUARIO)
+            // =========================================================================
+            Rectangle {
+                id: loginBackdrop
+                visible: mainWindow.loginModalOpen
+                anchors.fill: parent
+                color: "#D90F172A"
+                z: 140
+
+                MouseArea { anchors.fill: parent } // Bloquea la app hasta elegir usuario
+
+                Rectangle {
+                    anchors.centerIn: parent
+                    width: Math.min(parent.width - 32, 380)
+                    height: loginCol.implicitHeight + 32
+                    radius: 16
+                    color: "#FFFFFF"
+                    border.width: gcs.highContrast ? 2 : 1
+                    border.color: gcs.highContrast ? "#0F172A" : "#CBD5E1"
+                    clip: true
+
+                    ColumnLayout {
+                        id: loginCol
+                        anchors.left: parent.left
+                        anchors.right: parent.right
+                        anchors.top: parent.top
+                        anchors.margins: 16
+                        spacing: 12
+
+                        ColumnLayout {
+                            Layout.fillWidth: true
+                            spacing: 2
+                            Text {
+                                text: rootWindow.tr("switchProfile")
+                                color: "#0F172A"
+                                font.pixelSize: 16
+                                font.bold: true
+                            }
+                            Text {
+                                text: "UPV DSIC | GCS - " + rootWindow.tr("subtitle")
+                                color: "#64748B"
+                                font.pixelSize: 11
+                            }
+                        }
+
+                        Rectangle { Layout.fillWidth: true; height: 1; color: "#E2E8F0" }
+
+                        ColumnLayout {
+                            Layout.fillWidth: true
+                            spacing: 8
+
+                            Repeater {
+                                model: gcs.users
+                                delegate: Rectangle {
+                                    Layout.fillWidth: true
+                                    Layout.preferredHeight: 46
+                                    radius: 10
+                                    color: loginItemMouse.containsMouse ? "#ECFDF5" : "#F8FAFC"
+                                    border.width: 1
+                                    border.color: loginItemMouse.containsMouse ? "#047857" : "#E2E8F0"
+
+                                    RowLayout {
+                                        anchors.fill: parent
+                                        anchors.leftMargin: 12
+                                        anchors.rightMargin: 12
+                                        spacing: 10
+
+                                        Rectangle {
+                                            width: 28; height: 28; radius: 14
+                                            color: "#059669"
+                                            Text {
+                                                anchors.centerIn: parent
+                                                text: modelData.avatar || modelData.name.charAt(0).toUpperCase()
+                                                color: "#FFFFFF"
+                                                font.pixelSize: 12
+                                                font.bold: true
+                                            }
+                                        }
+
+                                        Column {
+                                            Layout.fillWidth: true
+                                            Text {
+                                                text: modelData.name
+                                                color: "#0F172A"
+                                                font.pixelSize: 12
+                                                font.bold: true
+                                            }
+                                            Text {
+                                                text: modelData.role
+                                                color: "#64748B"
+                                                font.pixelSize: 10
+                                            }
+                                        }
+
+                                        Text {
+                                            text: "›"
+                                            color: "#047857"
+                                            font.pixelSize: 18
+                                            font.bold: true
+                                        }
+                                    }
+
+                                    MouseArea {
+                                        id: loginItemMouse
+                                        anchors.fill: parent
+                                        hoverEnabled: true
+                                        cursorShape: Qt.PointingHandCursor
+                                        onClicked: {
+                                            gcs.switchUser(modelData.id)
+                                            mainWindow.loginModalOpen = false
+                                        }
+                                    }
+                                }
+                            }
+                        }
+                    }
+                }
+            }
+
+            // =========================================================================
+                // 5. MODAL NUEVO / EDITAR PERFIL DE CULTIVO
+                // =========================================================================
+                Rectangle {
+                    id: profileModalBackdrop
+                    visible: mainWindow.profileModalOpen
+                    anchors.fill: parent
+                    color: "#B30F172A"
+                    z: 150
+
+                    onVisibleChanged: {
+                        if (visible) {
+                            var p = mainWindow.editingProfile
+                            pfNameField.text = p ? (p.name || "") : ""
+                            pfFrostField.text = p ? String(p.frost) : "2.0"
+                            pfTminField.text = p ? String(p.tmin) : "12.0"
+                            pfToptMinField.text = p ? String(p.toptmin) : "18.0"
+                            pfToptMaxField.text = p ? String(p.toptmax) : "26.0"
+                            pfTmaxField.text = p ? String(p.tmax) : "35.0"
+                            pfSminField.text = p ? String(p.smin) : "55"
+                            pfSmaxField.text = p ? String(p.smax) : "78"
+                            pfRadField.text = p ? String(p.rad) : "750"
+                            pfAgroField.text = p ? (p.agro || "") : ""
+                        }
+                    }
+
+                    MouseArea { anchors.fill: parent; onClicked: mainWindow.profileModalOpen = false }
+
+                    Rectangle {
+                        anchors.centerIn: parent
+                        width: Math.min(parent.width - 32, 460)
+                        height: pfModalCol.implicitHeight + 32
+                        radius: 16
+                        color: "#FFFFFF"
+                        border.width: gcs.highContrast ? 2 : 1
+                        border.color: gcs.highContrast ? "#0F172A" : "#CBD5E1"
+                        MouseArea { anchors.fill: parent }
+
+                        ColumnLayout {
+                            id: pfModalCol
+                            anchors.left: parent.left; anchors.right: parent.right; anchors.top: parent.top
+                            anchors.margins: 16
+                            spacing: 8
+
+                            Text {
+                                text: mainWindow.editingProfile ? "Editar Perfil de Cultivo" : "Nuevo Perfil de Cultivo"
+                                color: "#0F172A"; font.pixelSize: 15; font.bold: true
+                            }
+
+                            Rectangle { Layout.fillWidth: true; height: 1; color: "#E2E8F0" }
+
+                            TextField {
+                                id: pfNameField
+                                Layout.fillWidth: true; Layout.preferredHeight: 34
+                                placeholderText: "Nombre (ej. Tomate Pera)"
+                                placeholderTextColor: "#64748B"; color: "#0F172A"
+                                font.pixelSize: 12; font.bold: true; selectByMouse: true
+                                background: Rectangle { radius: 8; color: "#F8FAFC"; border.color: "#CBD5E1" }
+                            }
+
+                            RowLayout {
+                                Layout.fillWidth: true; spacing: 6
+                                ColumnLayout {
+                                    Layout.fillWidth: true; spacing: 2
+                                    Text { text: "Helada (°C)"; color: "#475569"; font.pixelSize: 9; font.bold: true }
+                                    TextField {
+                                        id: pfFrostField; Layout.fillWidth: true; Layout.preferredHeight: 32
+                                        color: "#0F172A"; font.pixelSize: 11; selectByMouse: true
+                                        background: Rectangle { radius: 7; color: "#F8FAFC"; border.color: "#CBD5E1" }
+                                    }
+                                }
+                                ColumnLayout {
+                                    Layout.fillWidth: true; spacing: 2
+                                    Text { text: "Tª Mín (°C)"; color: "#475569"; font.pixelSize: 9; font.bold: true }
+                                    TextField {
+                                        id: pfTminField; Layout.fillWidth: true; Layout.preferredHeight: 32
+                                        color: "#0F172A"; font.pixelSize: 11; selectByMouse: true
+                                        background: Rectangle { radius: 7; color: "#F8FAFC"; border.color: "#CBD5E1" }
+                                    }
+                                }
+                                ColumnLayout {
+                                    Layout.fillWidth: true; spacing: 2
+                                    Text { text: "Ópt. Mín (°C)"; color: "#475569"; font.pixelSize: 9; font.bold: true }
+                                    TextField {
+                                        id: pfToptMinField; Layout.fillWidth: true; Layout.preferredHeight: 32
+                                        color: "#0F172A"; font.pixelSize: 11; selectByMouse: true
+                                        background: Rectangle { radius: 7; color: "#F8FAFC"; border.color: "#CBD5E1" }
+                                    }
+                                }
+                            }
+
+                            RowLayout {
+                                Layout.fillWidth: true; spacing: 6
+                                ColumnLayout {
+                                    Layout.fillWidth: true; spacing: 2
+                                    Text { text: "Ópt. Máx (°C)"; color: "#475569"; font.pixelSize: 9; font.bold: true }
+                                    TextField {
+                                        id: pfToptMaxField; Layout.fillWidth: true; Layout.preferredHeight: 32
+                                        color: "#0F172A"; font.pixelSize: 11; selectByMouse: true
+                                        background: Rectangle { radius: 7; color: "#F8FAFC"; border.color: "#CBD5E1" }
+                                    }
+                                }
+                                ColumnLayout {
+                                    Layout.fillWidth: true; spacing: 2
+                                    Text { text: "Tª Máx (°C)"; color: "#475569"; font.pixelSize: 9; font.bold: true }
+                                    TextField {
+                                        id: pfTmaxField; Layout.fillWidth: true; Layout.preferredHeight: 32
+                                        color: "#0F172A"; font.pixelSize: 11; selectByMouse: true
+                                        background: Rectangle { radius: 7; color: "#F8FAFC"; border.color: "#CBD5E1" }
+                                    }
+                                }
+                                ColumnLayout {
+                                    Layout.fillWidth: true; spacing: 2
+                                    Text { text: "Rad. (W/m²)"; color: "#475569"; font.pixelSize: 9; font.bold: true }
+                                    TextField {
+                                        id: pfRadField; Layout.fillWidth: true; Layout.preferredHeight: 32
+                                        color: "#0F172A"; font.pixelSize: 11; selectByMouse: true
+                                        background: Rectangle { radius: 7; color: "#F8FAFC"; border.color: "#CBD5E1" }
+                                    }
+                                }
+                            }
+
+                            RowLayout {
+                                Layout.fillWidth: true; spacing: 6
+                                ColumnLayout {
+                                    Layout.fillWidth: true; spacing: 2
+                                    Text { text: "Suelo Mín (%)"; color: "#475569"; font.pixelSize: 9; font.bold: true }
+                                    TextField {
+                                        id: pfSminField; Layout.fillWidth: true; Layout.preferredHeight: 32
+                                        color: "#0F172A"; font.pixelSize: 11; selectByMouse: true
+                                        background: Rectangle { radius: 7; color: "#F8FAFC"; border.color: "#CBD5E1" }
+                                    }
+                                }
+                                ColumnLayout {
+                                    Layout.fillWidth: true; spacing: 2
+                                    Text { text: "Suelo Máx (%)"; color: "#475569"; font.pixelSize: 9; font.bold: true }
+                                    TextField {
+                                        id: pfSmaxField; Layout.fillWidth: true; Layout.preferredHeight: 32
+                                        color: "#0F172A"; font.pixelSize: 11; selectByMouse: true
+                                        background: Rectangle { radius: 7; color: "#F8FAFC"; border.color: "#CBD5E1" }
+                                    }
+                                }
+                            }
+
+                            TextField {
+                                id: pfAgroField
+                                Layout.fillWidth: true; Layout.preferredHeight: 34
+                                placeholderText: "Nota agronómica"
+                                placeholderTextColor: "#64748B"; color: "#0F172A"
+                                font.pixelSize: 11; selectByMouse: true
+                                background: Rectangle { radius: 8; color: "#F8FAFC"; border.color: "#CBD5E1" }
+                            }
+
+                            RowLayout {
+                                Layout.fillWidth: true; spacing: 8; Layout.topMargin: 4
+                                Item { Layout.fillWidth: true }
+                                Rectangle {
+                                    height: 34; width: cancelPfTxt.implicitWidth + 24; radius: 9; color: "#F1F5F9"
+                                    Text { id: cancelPfTxt; anchors.centerIn: parent; text: rootWindow.tr("cancel"); color: "#334155"; font.pixelSize: 11; font.bold: true }
+                                    MouseArea {
+                                        anchors.fill: parent; cursorShape: Qt.PointingHandCursor
+                                        onClicked: { mainWindow.profileModalOpen = false; mainWindow.editingProfile = null }
+                                    }
+                                }
+                                Rectangle {
+                                    height: 34; width: savePfTxt.implicitWidth + 28; radius: 9; color: "#047857"
+                                    Text { id: savePfTxt; anchors.centerIn: parent; text: "Guardar"; color: "#FFFFFF"; font.pixelSize: 11; font.bold: true }
+                                    MouseArea {
+                                        anchors.fill: parent; cursorShape: Qt.PointingHandCursor
+                                        onClicked: {
+                                            var pId = mainWindow.editingProfile ? mainWindow.editingProfile.id : ""
+                                            gcs.saveCropProfile(
+                                                pId,
+                                                pfNameField.text,
+                                                parseFloat(pfFrostField.text) || 2.0,
+                                                parseFloat(pfTminField.text) || 12.0,
+                                                parseFloat(pfToptMinField.text) || 18.0,
+                                                parseFloat(pfToptMaxField.text) || 26.0,
+                                                parseFloat(pfTmaxField.text) || 35.0,
+                                                parseInt(pfSminField.text) || 55,
+                                                parseInt(pfSmaxField.text) || 78,
+                                                parseInt(pfRadField.text) || 750,
+                                                pfAgroField.text
+                                            )
+                                            mainWindow.profileModalOpen = false
+                                            mainWindow.editingProfile = null
+                                        }
+                                    }
+                                }
+                            }
+                        }
+                    }
+                }
+
+                // =========================================================================
+                // 6. MODAL NUEVA COSECHA
+                // =========================================================================
+                Rectangle {
+                    id: harvestModalBackdrop
+                    visible: mainWindow.harvestModalOpen
+                    anchors.fill: parent
+                    color: "#B30F172A"
+                    z: 150
+
+                    property string selectedGh: "Invernadero 1"
+                    property string selectedSector: "Sector A"
+
+                    MouseArea { anchors.fill: parent; onClicked: mainWindow.harvestModalOpen = false }
+
+                    Rectangle {
+                        anchors.centerIn: parent
+                        width: Math.min(parent.width - 32, 420)
+                        height: hvModalCol.implicitHeight + 32
+                        radius: 16
+                        color: "#FFFFFF"
+                        border.width: gcs.highContrast ? 2 : 1
+                        border.color: gcs.highContrast ? "#0F172A" : "#CBD5E1"
+                        MouseArea { anchors.fill: parent }
+
+                        ColumnLayout {
+                            id: hvModalCol
+                            anchors.left: parent.left; anchors.right: parent.right; anchors.top: parent.top
+                            anchors.margins: 16
+                            spacing: 10
+
+                            Text {
+                                text: "Registrar Nueva Cosecha"
+                                color: "#0F172A"; font.pixelSize: 15; font.bold: true
+                            }
+
+                            Rectangle { Layout.fillWidth: true; height: 1; color: "#E2E8F0" }
+
+                            RowLayout {
+                                Layout.fillWidth: true; spacing: 6
+                                Repeater {
+                                    model: ["Invernadero 1", "Invernadero 2", "Invernadero 3"]
+                                    delegate: Rectangle {
+                                        Layout.fillWidth: true; Layout.preferredHeight: 30; radius: 7
+                                        property bool active: harvestModalBackdrop.selectedGh === modelData
+                                        color: active ? "#ECFDF5" : "#F8FAFC"
+                                        border.width: active ? 2 : 1
+                                        border.color: active ? "#047857" : "#CBD5E1"
+                                        Text { anchors.centerIn: parent; text: modelData; color: active ? "#064E3B" : "#475569"; font.pixelSize: 10; font.bold: true }
+                                        MouseArea { anchors.fill: parent; cursorShape: Qt.PointingHandCursor; onClicked: harvestModalBackdrop.selectedGh = modelData }
+                                    }
+                                }
+                            }
+
+                            RowLayout {
+                                Layout.fillWidth: true; spacing: 6
+                                Repeater {
+                                    model: ["Sector A", "Sector B", "Sector C"]
+                                    delegate: Rectangle {
+                                        Layout.fillWidth: true; Layout.preferredHeight: 28; radius: 7
+                                        property bool active: harvestModalBackdrop.selectedSector === modelData
+                                        color: active ? "#ECFDF5" : "#F8FAFC"
+                                        border.width: active ? 2 : 1
+                                        border.color: active ? "#047857" : "#CBD5E1"
+                                        Text { anchors.centerIn: parent; text: modelData; color: active ? "#064E3B" : "#475569"; font.pixelSize: 10; font.bold: true }
+                                        MouseArea { anchors.fill: parent; cursorShape: Qt.PointingHandCursor; onClicked: harvestModalBackdrop.selectedSector = modelData }
+                                    }
+                                }
+                            }
+
+                            TextField {
+                                id: hvCropField
+                                Layout.fillWidth: true; Layout.preferredHeight: 34
+                                placeholderText: "Cultivo (ej. Tomate Cherry)"
+                                placeholderTextColor: "#64748B"; color: "#0F172A"
+                                font.pixelSize: 12; font.bold: true; selectByMouse: true
+                                background: Rectangle { radius: 8; color: "#F8FAFC"; border.color: "#CBD5E1" }
+                            }
+
+                            RowLayout {
+                                Layout.fillWidth: true; spacing: 6
+                                ColumnLayout {
+                                    Layout.fillWidth: true; spacing: 2
+                                    Text { text: "Superficie (m²)"; color: "#475569"; font.pixelSize: 9; font.bold: true }
+                                    TextField {
+                                        id: hvAreaField; Layout.fillWidth: true; Layout.preferredHeight: 32
+                                        text: "500"; color: "#0F172A"; font.pixelSize: 11; selectByMouse: true
+                                        background: Rectangle { radius: 7; color: "#F8FAFC"; border.color: "#CBD5E1" }
+                                    }
+                                }
+                                ColumnLayout {
+                                    Layout.fillWidth: true; spacing: 2
+                                    Text { text: "Estimación (kg)"; color: "#475569"; font.pixelSize: 9; font.bold: true }
+                                    TextField {
+                                        id: hvEstField; Layout.fillWidth: true; Layout.preferredHeight: 32
+                                        text: "4000"; color: "#0F172A"; font.pixelSize: 11; selectByMouse: true
+                                        background: Rectangle { radius: 7; color: "#F8FAFC"; border.color: "#CBD5E1" }
+                                    }
+                                }
+                            }
+
+                            RowLayout {
+                                Layout.fillWidth: true; spacing: 8; Layout.topMargin: 4
+                                Item { Layout.fillWidth: true }
+                                Rectangle {
+                                    height: 34; width: cancelHvTxt.implicitWidth + 24; radius: 9; color: "#F1F5F9"
+                                    Text { id: cancelHvTxt; anchors.centerIn: parent; text: rootWindow.tr("cancel"); color: "#334155"; font.pixelSize: 11; font.bold: true }
+                                    MouseArea { anchors.fill: parent; cursorShape: Qt.PointingHandCursor; onClicked: mainWindow.harvestModalOpen = false }
+                                }
+                                Rectangle {
+                                    height: 34; width: saveHvTxt.implicitWidth + 28; radius: 9
+                                    color: hvCropField.text.trim().length > 0 ? "#047857" : "#94A3B8"
+                                    Text { id: saveHvTxt; anchors.centerIn: parent; text: "Registrar"; color: "#FFFFFF"; font.pixelSize: 11; font.bold: true }
+                                    MouseArea {
+                                        anchors.fill: parent
+                                        enabled: hvCropField.text.trim().length > 0
+                                        cursorShape: Qt.PointingHandCursor
+                                        onClicked: {
+                                            gcs.saveNewHarvest(
+                                                harvestModalBackdrop.selectedGh,
+                                                harvestModalBackdrop.selectedSector,
+                                                hvCropField.text,
+                                                parseInt(hvAreaField.text) || 500,
+                                                Qt.formatDate(new Date(), "yyyy-MM-dd"),
+                                                parseInt(hvEstField.text) || 4000
+                                            )
+                                            hvCropField.text = ""
+                                            mainWindow.harvestModalOpen = false
+                                        }
+                                    }
+                                }
+                            }
+                        }
+                    }
+                }
 }

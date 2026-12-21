@@ -25,6 +25,9 @@ GreenhouseController::GreenhouseController(QObject *parent)
 
     connect(&m_simTimer, &QTimer::timeout, this, &GreenhouseController::onSimulationTick);
     m_simTimer.start(2000);
+
+    m_alarmSound.setSource(QUrl(QStringLiteral("qrc:/alarm.wav")));
+    m_alarmSound.setVolume(m_alarmVolume / 100.0);
 }
 
 void GreenhouseController::initInitialData()
@@ -277,6 +280,9 @@ QString GreenhouseController::trText(const QString &key) const
                    {"simSensor", "📡 Alerta Sensor Suelo (Inv. 3 - Sec. B)"},
                    {"simWater", "💧 Corte General de Agua"},
                    {"simReset", "✅ Restablecer Todo Normal"},
+                   {"Invernadero 1", "Invernadero 1"},
+                   {"Invernadero 2", "Invernadero 2"},
+                   {"Invernadero 3", "Invernadero 3"},
 
                    // --- Comunes ---
                    {"backHome", "← Inicio"},
@@ -409,6 +415,9 @@ QString GreenhouseController::trText(const QString &key) const
                    {"switchProfile", "Switch profile"},
                    {"registerNewUser", "+ Register New User"},
                    {"logout", "Log Out"},
+                   {"Invernadero 1", "Greenhouse 1"},
+                   {"Invernadero 2", "Greenhouse 2"},
+                   {"Invernadero 3", "Greenhouse 3"},
 
                    // --- NexoView.qml ---
                    {"nexoTitle", "Home - General Supervision"},
@@ -744,6 +753,7 @@ void GreenhouseController::setTempUnit(const QString &unit)
 void GreenhouseController::setAlarmVolume(int vol)
 {
     m_alarmVolume = qBound(15, vol, 100);
+    m_alarmSound.setVolume(m_alarmVolume / 100.0);
     emit stateChanged();
 }
 
@@ -761,18 +771,10 @@ void GreenhouseController::setNotificationsEnabled(bool enabled)
 
 void GreenhouseController::playAlarmSound(const QString &kind)
 {
-#ifdef Q_OS_WIN
-    if (kind == QStringLiteral("emergency")) {
-        Beep(980, 220);
-        Beep(740, 260);
-    } else if (kind == QStringLiteral("alert")) {
-        Beep(660, 200);
-    } else {
-        Beep(520, 150);
-    }
-#else
     Q_UNUSED(kind)
-#endif
+    m_alarmSound.setVolume(m_alarmVolume / 100.0);
+    m_alarmSound.stop();
+    m_alarmSound.play();
 }
 
 void GreenhouseController::switchUser(const QString &userId)
