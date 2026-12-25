@@ -123,13 +123,21 @@ public:
                                      const QString &agro);
     Q_INVOKABLE void saveNewHarvest(const QString &gh, const QString &sector,
                                     const QString &crop, int area,
-                                    const QString &start, int estKg);
+                                    const QString &start, int estKg, const QString &state = QStringLiteral("Planificada"));
+
+    Q_INVOKABLE void updateHarvest(const QString &id, const QString &gh, const QString &sector,
+                                   const QString &crop, int area, int estKg,
+                                   const QString &state);
 
     // Estadísticas y exportación
     Q_INVOKABLE QVariantList top5Errors() const;
     Q_INVOKABLE int totalTop5ErrorsCount() const;
     Q_INVOKABLE void exportErrorsCSV();
     Q_INVOKABLE void exportErrorsJSON();
+
+    Q_INVOKABLE void deleteUser(const QString &userId);
+    Q_INVOKABLE void deleteCropProfile(const QString &profileId);
+    Q_INVOKABLE void deleteHarvest(const QString &harvestId);
 
 signals:
     void stateChanged();

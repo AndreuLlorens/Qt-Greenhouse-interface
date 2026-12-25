@@ -48,7 +48,9 @@ Item {
                     Text { id: newHvTxt; anchors.centerIn: parent; text: rootWindow.tr("newHarvest"); color: "#FFFFFF"; font.pixelSize: 11; font.bold: true }
                     MouseArea {
                         anchors.fill: parent; cursorShape: Qt.PointingHandCursor
-                        onClicked: rootWindow.harvestModalOpen = true
+                        onClicked: {rootWindow.harvestModalOpen = true
+                        rootWindow.editingHarvest = null
+                        }
                     }
                 }
 
@@ -84,19 +86,55 @@ Item {
                         RowLayout {
                             Layout.fillWidth: true
                             Text { text: modelData.name; color: "#0F172A"; font.pixelSize: 12; font.bold: true; Layout.fillWidth: true; elide: Text.ElideRight }
-                            Text {
-                                text: rootWindow.tr("edit")
-                                color: "#047857"; font.pixelSize: 11; font.bold: true
+                            // Botón Editar: SÓLIDO y protagonista (verde intenso + icono blanco)
+                            Rectangle {
+                                width: 24; height: 24; radius: 6
+                                color: editPfMouse.containsMouse ? "#047857" : "#059669"
+
+                                Text {
+                                    anchors.centerIn: parent
+                                    text: "✎"
+                                    color: "#FFFFFF"
+                                    font.pixelSize: 12
+                                    font.bold: true
+                                }
+
                                 MouseArea {
-                                    anchors.fill: parent; cursorShape: Qt.PointingHandCursor
+                                    id: editPfMouse   // <--- Asegúrate de que esta línea está
+                                    anchors.fill: parent
+                                    hoverEnabled: true
+                                    cursorShape: Qt.PointingHandCursor
                                     onClicked: {
                                         rootWindow.editingProfile = modelData
                                         rootWindow.profileModalOpen = true
                                     }
                                 }
                             }
-                        }
 
+                            // Botón Eliminar: DISCRETO (borde gris suave, solo se pone rojo al pasar el ratón)
+                            Rectangle {
+                                width: 24; height: 24; radius: 6
+                                color: delPfMouse.containsMouse ? "#FEE2E2" : "transparent"
+                                border.width: delPfMouse.containsMouse ? 0 : 1
+                                border.color: "#E2E8F0"
+
+                                Text {
+                                    anchors.centerIn: parent
+                                    text: "✕"
+                                    color: delPfMouse.containsMouse ? "#B91C1C" : "#94A3B8"
+                                    font.pixelSize: 11
+                                    font.bold: true
+                                }
+
+                                MouseArea {
+                                    id: delPfMouse    // <--- Asegúrate de que esta línea está
+                                    anchors.fill: parent
+                                    hoverEnabled: true
+                                    cursorShape: Qt.PointingHandCursor
+                                    onClicked: gcs.deleteCropProfile(modelData.id)
+                                }
+                            }
+                        }
                         Text {
                             text: modelData.agro
                             color: "#475569"; font.pixelSize: 10
@@ -157,6 +195,59 @@ Item {
                             Rectangle {
                                 height: 20; width: hvStTxt.implicitWidth + 12; radius: 5; color: "#ECFDF5"
                                 Text { id: hvStTxt; anchors.centerIn: parent; text: rootWindow.tr(h.state); font.pixelSize: 10; font.bold: true; color: "#065F46" }
+                            }
+                        }
+                        Row {
+                            spacing: 4
+                            Layout.alignment: Qt.AlignVCenter
+
+                            // Botón Editar cosecha (verde sólido, protagonista)
+                            Rectangle {
+                                width: 24; height: 24; radius: 6
+                                color: editHvMouse.containsMouse ? "#047857" : "#059669"
+
+                                Text {
+                                    anchors.centerIn: parent
+                                    text: "✎"
+                                    color: "#FFFFFF"
+                                    font.pixelSize: 12
+                                    font.bold: true
+                                }
+
+                                MouseArea {
+                                    id: editHvMouse
+                                    anchors.fill: parent
+                                    hoverEnabled: true
+                                    cursorShape: Qt.PointingHandCursor
+                                    onClicked: {
+                                        rootWindow.editingHarvest = h
+                                        rootWindow.harvestModalOpen = true
+                                    }
+                                }
+                            }
+
+                            // Botón Eliminar cosecha (discreto)
+                            Rectangle {
+                                width: 24; height: 24; radius: 6
+                                color: delHvMouse.containsMouse ? "#FEE2E2" : "transparent"
+                                border.width: delHvMouse.containsMouse ? 0 : 1
+                                border.color: "#E2E8F0"
+
+                                Text {
+                                    anchors.centerIn: parent
+                                    text: "✕"
+                                    color: delHvMouse.containsMouse ? "#B91C1C" : "#94A3B8"
+                                    font.pixelSize: 11
+                                    font.bold: true
+                                }
+
+                                MouseArea {
+                                    id: delHvMouse
+                                    anchors.fill: parent
+                                    hoverEnabled: true
+                                    cursorShape: Qt.PointingHandCursor
+                                    onClicked: gcs.deleteHarvest(h.id)
+                                }
                             }
                         }
                     }

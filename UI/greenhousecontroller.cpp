@@ -1339,7 +1339,7 @@ void GreenhouseController::saveCropProfile(const QString &id, const QString &nam
 
 void GreenhouseController::saveNewHarvest(const QString &gh, const QString &sector,
                                           const QString &crop, int area,
-                                          const QString &start, int estKg)
+                                          const QString &start, int estKg, const QString &state)
 {
     const QString cleanCrop = crop.trimmed();
     if (cleanCrop.isEmpty())
@@ -1353,7 +1353,7 @@ void GreenhouseController::saveNewHarvest(const QString &gh, const QString &sect
         {"area", area},
         {"start", start},
         {"estKg", estKg},
-        {"state", "Registrada"}
+        {"state", state.isEmpty() ? QStringLiteral("Planificada") : state}
     });
     emit stateChanged();
     notifyToast(QStringLiteral("Cosecha de %1 registrada.").arg(cleanCrop), QStringLiteral("success"));
@@ -1464,4 +1464,69 @@ void GreenhouseController::notifyToast(const QString &message, const QString &ty
     if (!m_notificationsEnabled && type == QStringLiteral("info"))
         return;
     emit toastRequested(message, type);
+}
+
+void GreenhouseController::deleteUser(const QString &userId) {
+    if (m_currentUser.value("id").toString() == userId) {
+        notifyToast(m_lang == "en"
+                        ? QStringLiteral("You cannot delete the active user.")
+                        : QStringLiteral("No puedes eliminar el usuario activo."),
+                    QStringLiteral("warning"));
+        return;
+    }
+    for (int i = 0; i < m_users.size(); ++i) {
+        if (m_users[i].toMap().value("id").toString() == userId) {
+            m_users.removeAt(i);
+            emit stateChanged();
+            notifyToast(m_lang == "en" ? "User deleted." : "Usuario eliminado.", "success");
+            return;
+        }
+    }
+}
+
+void GreenhouseController::deleteCropProfile(const QString &profileId) {
+    for (int i = 0; i < m_cropProfiles.size(); ++i) {
+        if (m_cropProfiles[i].toMap().value("id").toString() == profileId) {
+            m_cropProfiles.removeAt(i);
+            emit stateChanged();
+            notifyToast(m_lang == "en" ? "Crop profile deleted." : "Perfil de cultivo eliminado.", "success");
+            return;
+        }
+    }
+}
+
+void GreenhouseController::deleteHarvest(const QString &harvestId) {
+    for (int i = 0; i < m_harvests.size(); ++i) {
+        if (m_harvests[i].toMap().value("id").toString() == harvestId) {
+            m_harvests.removeAt(i);
+            emit stateChanged();
+            notifyToast(m_lang == "en" ? "Harvest deleted." : "Cosecha eliminada.", "success");
+            return;
+        }
+    }
+}
+
+void GreenhouseController::updateHarvest(const QString &id, const QString &gh, const QString &sector,
+                                         const QString &crop, int area, int estKg,
+                                         const QString &state)
+{
+    const QString cleanCrop = crop.trimmed();
+    if (id.isEmpty() || cleanCrop.isEmpty())
+        return;
+
+    for (int i = 0; i < m_harvests.size(); ++i) {
+        QVariantMap h = m_harvests[i].toMap();
+        if (h.value("id").toString() == id) {
+            h["gh"] = gh;
+            h["sector"] = sector;
+            h["crop"] = cleanCrop;
+            h["area"] = area;
+            h["estKg"] = estKg;
+            h["state"] = state.isEmpty() ? QStringLiteral("Planificada") : state;
+            m_harvests[i] = h;
+            emit stateChanged();
+            notifyToast(QStringLiteral("Cosecha de %1 actualizada.").arg(cleanCrop), QStringLiteral("success"));
+            return;
+        }
+    }
 }

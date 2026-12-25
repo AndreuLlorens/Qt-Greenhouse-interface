@@ -22,6 +22,7 @@ ApplicationWindow {
     property bool registerUserModalOpen: false
     property bool profileModalOpen: false
     property bool harvestModalOpen: false
+    property var editingHarvest: null
     property var editingProfile: null
     property bool logoutConfirmModalOpen: false
 
@@ -483,6 +484,17 @@ ApplicationWindow {
                         property bool isCurrent: modelData.id === gcs.currentUser.id
                         color: isCurrent ? "#ECFDF5" : (uRowMouse.containsMouse ? "#F1F5F9" : "transparent")
 
+                        MouseArea {
+                            id: uRowMouse
+                            anchors.fill: parent
+                            hoverEnabled: true
+                            cursorShape: Qt.PointingHandCursor
+                            onClicked: {
+                                rootWindow.userMenuOpen = false
+                                gcs.switchUser(modelData.id)
+                            }
+                        }
+
                         RowLayout {
                             anchors.fill: parent
                             anchors.leftMargin: 8
@@ -506,17 +518,31 @@ ApplicationWindow {
                                     font.bold: true
                                 }
                             }
-                        }
+                            Rectangle {
+                                visible: gcs.currentUser.role === "Administrador" && !isCurrent
+                                width: 20
+                                height: 20
+                                radius: 5
+                                color: delUserMouse.containsMouse ? "#FEE2E2" : "transparent"
+                                z: 2 // <-- clave: lo pone por encima de uRowMouse
 
-                        MouseArea {
-                            id: uRowMouse
-                            anchors.fill: parent
-                            hoverEnabled: true
-                            cursorShape: Qt.PointingHandCursor
-                            onClicked: {
-                                rootWindow.userMenuOpen = false
-                                gcs.switchUser(modelData.id)
+                                Text {
+                                    anchors.centerIn: parent
+                                    text: "✕"
+                                    color: "#DC2626"
+                                    font.pixelSize: 11
+                                    font.bold: true
+                                }
+
+                                MouseArea {
+                                    id: delUserMouse
+                                    anchors.fill: parent
+                                    hoverEnabled: true
+                                    cursorShape: Qt.PointingHandCursor
+                                    onClicked: gcs.deleteUser(modelData.id)
+                                }
                             }
+
                         }
                     }
                 }

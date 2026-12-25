@@ -1185,6 +1185,32 @@ Item {
                                         background: Rectangle { radius: 7; color: "#F8FAFC"; border.color: "#CBD5E1" }
                                     }
                                 }
+                                ColumnLayout {
+                                    Layout.fillWidth: true
+                                    spacing: 2
+                                    Text {
+                                        text: gcs.lang === "en" ? "Status" : "Estado"
+                                        color: "#475569"
+                                        font.pixelSize: 9
+                                        font.bold: true
+                                    }
+                                    TextField {
+                                        id: hvStateField
+                                        Layout.fillWidth: true
+                                        Layout.preferredHeight: 32
+                                        text: "Planificada"
+                                        placeholderText: gcs.lang === "en" ? "e.g. Planned, Growing..." : "Ej: Planificada, En crecimiento..."
+                                        placeholderTextColor: "#64748B"
+                                        color: "#0F172A"
+                                        font.pixelSize: 11
+                                        selectByMouse: true
+                                        background: Rectangle {
+                                            radius: 7
+                                            color: "#F8FAFC"
+                                            border.color: "#CBD5E1"
+                                        }
+                                    }
+                                }
                             }
 
                             RowLayout {
@@ -1207,12 +1233,14 @@ Item {
                                             gcs.saveNewHarvest(
                                                 harvestModalBackdrop.selectedGh,
                                                 harvestModalBackdrop.selectedSector,
-                                                hvCropField.text,
+                                                hvCropField.text.trim(),
                                                 parseInt(hvAreaField.text) || 500,
                                                 Qt.formatDate(new Date(), "yyyy-MM-dd"),
-                                                parseInt(hvEstField.text) || 4000
+                                                parseInt(hvEstField.text) || 4000,
+                                                hvStateField.text.trim()
                                             )
                                             hvCropField.text = ""
+                                            hvStateField.text = "Planificada"
                                             mainWindow.harvestModalOpen = false
                                         }
                                     }
